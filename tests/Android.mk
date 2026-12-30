@@ -119,3 +119,11 @@ LOCAL_SRC_FILES := limittest.cpp
 LOCAL_CFLAGS := -w
 LOCAL_SHARED_LIBRARIES := libEGL libGLESv2
 include $(BUILD_EXECUTABLE)
+
+include $(CLEAR_VARS)
+LOCAL_MODULE := gles_speedtest
+LOCAL_MODULE_TAGS := tests
+LOCAL_SRC_FILES := speedtest.cpp
+LOCAL_CFLAGS := -w
+LOCAL_SHARED_LIBRARIES := libEGL libGLESv2 libgui libui libutils libbinder
+include $(BUILD_EXECUTABLE)
