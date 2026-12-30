@@ -53,6 +53,28 @@ static bool attribs_are_consistent(GLXX_SERVER_STATE_T *state, GLXX_ATTRIB_T *at
    return true;
 }
 
+static bool buffer_is_mapped(MEM_HANDLE_T handle)
+{
+   bool mapped = false;
+
+   if (handle != MEM_INVALID_HANDLE) {
+      mapped = ((GLXX_BUFFER_T *)mem_lock(handle))->mapped != NULL;
+      mem_unlock(handle);
+   }
+   return mapped;
+}
+
+static bool draws_from_mapped_buffer(GLXX_SERVER_STATE_T *state, GLXX_ATTRIB_T *attribs, bool indexed)
+{
+   int i;
+
+   for (i = 0; i < GLXX_CONFIG_MAX_VERTEX_ATTRIBS; i++)
+      if (attribs[i].enabled && buffer_is_mapped(state->bound_buffer.mh_attrib_array[i]))
+         return true;
+
+   return indexed && buffer_is_mapped(state->bound_buffer.mh_element_array);
+}
+
 static MEM_HANDLE_T buffer_handle(MEM_HANDLE_T handle)
 {
    if (handle != MEM_INVALID_HANDLE) {
@@ -1487,6 +1509,11 @@ void glDrawElements_impl (GLenum mode, GLsizei count, GLenum type, const void *i
       MEM_HANDLE_T indices_handle;
       MEM_HANDLE_T attrib_handles[GLXX_CONFIG_MAX_VERTEX_ATTRIBS];
 
+      if (draws_from_mapped_buffer(state, attribs, type != 0)) {
+         glxx_server_state_set_error(state, GL_INVALID_OPERATION);
+         goto fail_or_done;
+      }
+
       state->batch.primitive_mode = mode;    /* Needed for getting attr_live. Should mode be checked for validity? */
 
       if (!glxx_hw_get_attr_live(state, mode, attribs))
@@ -2063,6 +2090,14 @@ int glGetBufferParameteriv_impl (GLenum target, GLenum pname, GLint *params)
          params[0] = buffer->usage;
          result = 1;
          break;
+      case GL_BUFFER_ACCESS_OES:
+         params[0] = GL_WRITE_ONLY_OES;
+         result = 1;
+         break;
+      case GL_BUFFER_MAPPED_OES:
+         params[0] = buffer->mapped != NULL;
+         result = 1;
+         break;
       default:
          glxx_server_state_set_error(state, GL_INVALID_ENUM);
          break;
@@ -2074,6 +2109,76 @@ int glGetBufferParameteriv_impl (GLenum target, GLenum pname, GLint *params)
    GLXX_UNLOCK_SERVER_STATE();
 
    return result;
+}
+
+/* GL_OES_mapbuffer */
+
+void *glMapBufferOES_impl (GLenum target, GLenum access)
+{
+   GLXX_SERVER_STATE_T *state = GLXX_LOCK_SERVER_STATE();
+   void *result = NULL;
+
+   if (access != GL_WRITE_ONLY_OES)
+      glxx_server_state_set_error(state, GL_INVALID_ENUM);
+   else {
+      MEM_HANDLE_T bhandle;
+      GLXX_BUFFER_T *buffer = glxx_get_bound_buffer(state, target, &bhandle);
+
+      if (buffer) {
+         if (buffer->mapped)
+            glxx_server_state_set_error(state, GL_INVALID_OPERATION);
+         else {
+            result = glxx_buffer_map(buffer);
+            if (!result)
+               glxx_server_state_set_error(state, GL_OUT_OF_MEMORY);
+         }
+         mem_unlock(bhandle);
+      }
+   }
+
+   GLXX_UNLOCK_SERVER_STATE();
+
+   return result;
+}
+
+GLboolean glUnmapBufferOES_impl (GLenum target)
+{
+   GLXX_SERVER_STATE_T *state = GLXX_LOCK_SERVER_STATE();
+   GLboolean result = GL_FALSE;
+   MEM_HANDLE_T bhandle;
+   GLXX_BUFFER_T *buffer = glxx_get_bound_buffer(state, target, &bhandle);
+
+   if (buffer) {
+      if (buffer->mapped) {
+         glxx_buffer_unmap(buffer);
+         result = GL_TRUE;
+      } else
+         glxx_server_state_set_error(state, GL_INVALID_OPERATION);
+      mem_unlock(bhandle);
+   }
+
+   GLXX_UNLOCK_SERVER_STATE();
+
+   return result;
+}
+
+void glGetBufferPointervOES_impl (GLenum target, GLenum pname, void **params)
+{
+   GLXX_SERVER_STATE_T *state = GLXX_LOCK_SERVER_STATE();
+
+   if (pname != GL_BUFFER_MAP_POINTER_OES)
+      glxx_server_state_set_error(state, GL_INVALID_ENUM);
+   else {
+      MEM_HANDLE_T bhandle;
+      GLXX_BUFFER_T *buffer = glxx_get_bound_buffer(state, target, &bhandle);
+
+      if (buffer) {
+         *params = buffer->mapped;
+         mem_unlock(bhandle);
+      }
+   }
+
+   GLXX_UNLOCK_SERVER_STATE();
 }
 
 int glGetIntegerv_impl (GLenum pname, GLint *params)

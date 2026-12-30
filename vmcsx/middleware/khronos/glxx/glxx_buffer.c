@@ -13,6 +13,7 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
 
 #include "middleware/khronos/glxx/glxx_buffer.h"
 
+#include <stdlib.h>
 #include <string.h>
 
 #include "middleware/khronos/glxx/glxx_buffer_cr.c"
@@ -64,6 +65,7 @@ void glxx_buffer_init(GLXX_BUFFER_T *buffer, uint32_t name)
       glxx_buffer_inner_init(&buffer->pool[i]);
 
    buffer->current_item = 0;
+   buffer->mapped = NULL;
 
 #ifdef REQUIRE_MAX_INDEX_CHECK
    buffer->size_used_for_max = 0;
@@ -102,6 +104,9 @@ void glxx_buffer_term(void *v, uint32_t size)
    uint32_t i;
    GLXX_BUFFER_T *buffer = (GLXX_BUFFER_T *)v;
    UNUSED(size);
+
+   free(buffer->mapped);
+   buffer->mapped = NULL;
 
    if(buffer->pool[buffer->current_item].mh_storage!=MEM_ZERO_SIZE_HANDLE)
       mem_unretain(buffer->pool[buffer->current_item].mh_storage);
@@ -217,6 +222,8 @@ bool glxx_buffer_data(GLXX_BUFFER_T *buffer, int32_t size, const void *data, GLe
       return false;
 
    //successfuly allocated memory and copied data
+   free(buffer->mapped);
+   buffer->mapped = NULL;
    buffer->usage = usage;
 
 #ifdef REQUIRE_MAX_INDEX_CHECK
@@ -362,6 +369,37 @@ bool glxx_buffer_values_are_less_than(GLXX_BUFFER_T *buffer, int offset, int cou
    }
 }
 #endif
+
+/*
+   The client gets a copy: the GPU can still be reading the storage, and the memory manager may move
+   it. glxx_buffer_subdata() then deals with storage that is in use. Returns NULL if out of memory.
+*/
+
+void *glxx_buffer_map(GLXX_BUFFER_T *buffer)
+{
+   MEM_HANDLE_T handle = buffer->pool[buffer->current_item].mh_storage;
+   uint32_t size = mem_get_size(handle);
+
+   vcos_assert(!buffer->mapped);
+
+   buffer->mapped = malloc(size ? size : 1);
+   if (buffer->mapped && size) {
+      memcpy(buffer->mapped, mem_lock(handle), size);
+      mem_unlock(handle);
+   }
+   return buffer->mapped;
+}
+
+void glxx_buffer_unmap(GLXX_BUFFER_T *buffer)
+{
+   void *data = buffer->mapped;
+
+   vcos_assert(data);
+
+   glxx_buffer_subdata(buffer, 0, glxx_buffer_get_size(buffer), data);
+   buffer->mapped = NULL;
+   free(data);
+}
 
 /*
    return handle to the current storage

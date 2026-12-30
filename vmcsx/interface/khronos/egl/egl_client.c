@@ -2536,6 +2536,12 @@ EGLAPI void EGLAPIENTRY (* eglGetProcAddress(const char *procname))(void)
    if (!strcmp(procname, "glDiscardFramebufferEXT"))
       return (void(*)(void))glDiscardFramebufferEXT;
 #endif
+   if (!strcmp(procname, "glMapBufferOES"))
+      return (void(*)(void))glMapBufferOES;
+   if (!strcmp(procname, "glUnmapBufferOES"))
+      return (void(*)(void))glUnmapBufferOES;
+   if (!strcmp(procname, "glGetBufferPointervOES"))
+      return (void(*)(void))glGetBufferPointervOES;
    if (!strcmp(procname, "glGetGraphicsResetStatusEXT"))
       return (void(*)(void))glGetGraphicsResetStatusEXT;
    if (!strcmp(procname, "glReadnPixelsEXT"))

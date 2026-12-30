@@ -2549,7 +2549,7 @@ GL_API const GLubyte * GL_APIENTRY glGetString (GLenum name)
       case GL_VERSION:
          return (const GLubyte *)"OpenGL ES-CM 1.1";
       case GL_EXTENSIONS:
-         return (const GLubyte *)"GL_OES_compressed_ETC1_RGB8_texture GL_OES_compressed_paletted_texture GL_OES_texture_npot GL_OES_EGL_image GL_EXT_discard_framebuffer GL_OES_query_matrix GL_OES_framebuffer_object GL_OES_rgb8_rgba8 GL_OES_depth24 GL_OES_depth32 GL_OES_stencil8 GL_OES_packed_depth_stencil GL_OES_draw_texture GL_OES_EGL_image_external GL_EXT_texture_format_BGRA8888";  /*TODO is npot right? I can't find it in glext.h */
+         return (const GLubyte *)"GL_OES_compressed_ETC1_RGB8_texture GL_OES_compressed_paletted_texture GL_OES_texture_npot GL_OES_EGL_image GL_EXT_discard_framebuffer GL_OES_query_matrix GL_OES_framebuffer_object GL_OES_rgb8_rgba8 GL_OES_depth24 GL_OES_depth32 GL_OES_stencil8 GL_OES_packed_depth_stencil GL_OES_draw_texture GL_OES_EGL_image_external GL_EXT_texture_format_BGRA8888 GL_OES_mapbuffer";  /*TODO is npot right? I can't find it in glext.h */
       default:
          set_error(state, GL_INVALID_ENUM);
          return NULL;
@@ -2575,7 +2575,7 @@ GL_API const GLubyte * GL_APIENTRY glGetString (GLenum name)
       case GL_SHADING_LANGUAGE_VERSION:
          return (const GLubyte *)"OpenGL ES GLSL ES 1.00";
       case GL_EXTENSIONS:
-         return (const GLubyte *)"GL_OES_compressed_ETC1_RGB8_texture GL_OES_compressed_paletted_texture GL_OES_texture_npot GL_OES_depth24 GL_OES_vertex_half_float GL_OES_EGL_image GL_EXT_discard_framebuffer GL_OES_rgb8_rgba8 GL_OES_depth32 GL_OES_packed_depth_stencil GL_OES_EGL_image_external GL_EXT_texture_format_BGRA8888 GL_EXT_robustness";
+         return (const GLubyte *)"GL_OES_compressed_ETC1_RGB8_texture GL_OES_compressed_paletted_texture GL_OES_texture_npot GL_OES_depth24 GL_OES_vertex_half_float GL_OES_EGL_image GL_EXT_discard_framebuffer GL_OES_rgb8_rgba8 GL_OES_depth32 GL_OES_packed_depth_stencil GL_OES_EGL_image_external GL_EXT_texture_format_BGRA8888 GL_EXT_robustness GL_OES_mapbuffer";
       default:
          set_error(state, GL_INVALID_ENUM);
          return NULL;
@@ -3689,6 +3689,27 @@ GL_API void GL_APIENTRY glReadPixels (GLint x, GLint y, GLsizei width, GLsizei h
       // We do not call flush_callback as the spec does not imply a full flush
       // at this point (I think).
    }
+}
+
+/* GL_OES_mapbuffer */
+
+GL_APICALL void * GL_APIENTRY glMapBufferOES (GLenum target, GLenum access)
+{
+	LOG_FUNC
+   return IS_OPENGLES_11() || IS_OPENGLES_20() ? glMapBufferOES_impl(target, access) : NULL;
+}
+
+GL_APICALL GLboolean GL_APIENTRY glUnmapBufferOES (GLenum target)
+{
+	LOG_FUNC
+   return IS_OPENGLES_11() || IS_OPENGLES_20() ? glUnmapBufferOES_impl(target) : GL_FALSE;
+}
+
+GL_APICALL void GL_APIENTRY glGetBufferPointervOES (GLenum target, GLenum pname, GLvoid **params)
+{
+	LOG_FUNC
+   if (IS_OPENGLES_11() || IS_OPENGLES_20())
+      glGetBufferPointervOES_impl(target, pname, params);
 }
 
 /* GL_EXT_robustness */

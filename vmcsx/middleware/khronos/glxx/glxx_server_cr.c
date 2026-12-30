@@ -2158,6 +2158,8 @@ void glBufferSubData_impl (GLenum target, GLintptr offset, GLsizeiptr size, cons
 
       if (offset < 0 || size < 0 || (uint32_t)offset + (uint32_t)size > (uint32_t)glxx_buffer_get_size(buffer)) 
          glxx_server_state_set_error(state, GL_INVALID_VALUE);
+      else if (buffer->mapped)
+         glxx_server_state_set_error(state, GL_INVALID_OPERATION);
       else {
          if (data)
             glxx_buffer_subdata(buffer, offset, size, data);

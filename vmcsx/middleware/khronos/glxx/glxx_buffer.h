@@ -94,6 +94,14 @@ typedef struct {
    GLenum usage;
 
    int current_item;
+
+   /*
+      copy of the contents that the client writes to between glMapBufferOES() and glUnmapBufferOES(),
+      otherwise NULL
+   */
+
+   void *mapped;
+
    GLXX_BUFFER_INNER_T pool[GLXX_BUFFER_POOL_SIZE];
  
 
@@ -135,6 +143,9 @@ extern void glxx_buffer_term(void *v, uint32_t size);
 
 extern bool glxx_buffer_data(GLXX_BUFFER_T *buffer, int32_t size, const void *data, GLenum usage);
 extern void glxx_buffer_subdata(GLXX_BUFFER_T *buffer, int32_t offset, int32_t size, const void *data);
+
+extern void *glxx_buffer_map(GLXX_BUFFER_T *buffer);
+extern void glxx_buffer_unmap(GLXX_BUFFER_T *buffer);
 
 extern int glxx_buffer_get_size(GLXX_BUFFER_T *buffer);
 
