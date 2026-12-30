@@ -45,11 +45,18 @@ typedef struct {
       Iff true, is not a member of the CLIENT_PROCESS_STATE_T.contexts
    */
    bool is_destroyed;
+
+   /* EGL_EXT_create_context_robustness */
+   bool robust_access;
+   bool lose_on_reset;
+   unsigned resets;     /* those the application knows of */
 } EGL_CONTEXT_T;
 
-extern EGLBoolean egl_context_check_attribs(const EGLint *attrib_list, EGLint max_version, EGLint *version);
+extern EGLBoolean egl_context_check_attribs(const EGLint *attrib_list, EGLint max_version, EGLint *version, bool *robust_access, bool *lose_on_reset);
 
 extern EGL_CONTEXT_T *egl_context_create(EGL_CONTEXT_T *share_context, EGLContext name, EGLDisplay display, EGLConfig configname, EGL_CONTEXT_TYPE_T type);
+/* glGetGraphicsResetStatusEXT() for the current context */
+extern unsigned egl_context_reset_status(EGL_CONTEXT_T *context);
 extern void egl_context_term(EGL_CONTEXT_T *context);
 
 extern void egl_context_set_callbacks(EGL_CONTEXT_T *context,

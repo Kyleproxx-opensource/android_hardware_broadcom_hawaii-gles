@@ -15,6 +15,9 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
 #include "interface/khronos/common/khrn_client_rpc.h"
 
 #include "interface/khronos/egl/egl_client_context.h"
+#include "interface/khronos/include/EGL/eglext.h"
+#include "interface/khronos/include/GLES2/gl2ext.h"
+#include "../android/gles_android.h"
 #include "interface/khronos/egl/egl_client_surface.h"
 
 #ifdef RPC_DIRECT
@@ -24,7 +27,7 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
 #include <string.h>
 #include <stdlib.h>
 
-EGLBoolean egl_context_check_attribs(const EGLint *attrib_list, EGLint max_version, EGLint *version)
+EGLBoolean egl_context_check_attribs(const EGLint *attrib_list, EGLint max_version, EGLint *version, bool *robust_access, bool *lose_on_reset)
 {
    if (!attrib_list)
       return EGL_TRUE;
@@ -42,12 +45,42 @@ EGLBoolean egl_context_check_attribs(const EGLint *attrib_list, EGLint max_versi
 
          break;
       }
+      case EGL_CONTEXT_OPENGL_ROBUST_ACCESS_EXT:
+      {
+         /* nothing to switch on: indices are always checked */
+         EGLint value = *attrib_list++;
+
+         if (value != EGL_TRUE && value != EGL_FALSE)
+            return EGL_FALSE;
+         *robust_access = value == EGL_TRUE;
+         break;
+      }
+      case EGL_CONTEXT_OPENGL_RESET_NOTIFICATION_STRATEGY_EXT:
+      {
+         EGLint value = *attrib_list++;
+
+         if (value != EGL_NO_RESET_NOTIFICATION_EXT && value != EGL_LOSE_CONTEXT_ON_RESET_EXT)
+            return EGL_FALSE;
+         *lose_on_reset = value == EGL_LOSE_CONTEXT_ON_RESET_EXT;
+         break;
+      }
       case EGL_NONE:
          return EGL_TRUE;
       default:
          return EGL_FALSE;
       }
    }
+}
+
+unsigned egl_context_reset_status(EGL_CONTEXT_T *context)
+{
+   unsigned resets = gles_resets();
+
+   if (!context->lose_on_reset || resets == context->resets)
+      return GL_NO_ERROR;
+   /* contexts can share what the job should have drawn, so we don't tell whose it was */
+   context->resets = resets;
+   return GL_UNKNOWN_CONTEXT_RESET_EXT;
 }
 
 EGL_CONTEXT_T *egl_context_create(EGL_CONTEXT_T *share_context, EGLContext name, EGLDisplay display, EGLConfig configname, EGL_CONTEXT_TYPE_T type)
@@ -66,6 +99,10 @@ EGL_CONTEXT_T *egl_context_create(EGL_CONTEXT_T *share_context, EGLContext name,
 
    context->is_current = false;
    context->is_destroyed = false;
+
+   context->robust_access = false;
+   context->lose_on_reset = false;
+   context->resets = gles_resets();
 
    switch (type) {
 #ifndef NO_OPENVG

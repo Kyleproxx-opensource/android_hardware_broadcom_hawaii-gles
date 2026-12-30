@@ -431,7 +431,7 @@ EGLAPI const char EGLAPIENTRY * eglQueryString(EGLDisplay dpy, EGLint name)
          result = ""
 #if EGL_KHR_image
             "EGL_KHR_image EGL_KHR_image_base EGL_KHR_gl_texture_2D_image EGL_KHR_gl_texture_cubemap_image EGL_KHR_gl_renderbuffer_image "
-            "EGL_KHR_fence_sync EGL_KHR_wait_sync EGL_ANDROID_image_native_buffer EGL_EXT_buffer_age "
+            "EGL_KHR_fence_sync EGL_KHR_wait_sync EGL_ANDROID_image_native_buffer EGL_EXT_buffer_age EGL_EXT_create_context_robustness "
 #endif
             ;
          break;
@@ -1532,8 +1532,9 @@ KHRONOS_CLIENT_LOG("eglCreateContext start\n");
       } else {
          EGLint max_version = (EGLint) (thread->bound_api == EGL_OPENGL_ES_API ? 2 : 1);
          EGLint version = 1;
+         bool robust_access = false, lose_on_reset = false;
 
-         if (!egl_context_check_attribs(attrib_list, max_version, &version)) {
+         if (!egl_context_check_attribs(attrib_list, max_version, &version, &robust_access, &lose_on_reset)) {
             thread->error = EGL_BAD_ATTRIBUTE;
             result = EGL_NO_CONTEXT;
          } else if (!(egl_config_get_api_support((int)(intptr_t)config - 1) &
@@ -1550,6 +1551,9 @@ KHRONOS_CLIENT_LOG("eglCreateContext start\n");
                if (share_context) {
                   if ((share_context->type == OPENVG && thread->bound_api != EGL_OPENVG_API) ||
                      (share_context->type != OPENVG && thread->bound_api == EGL_OPENVG_API)) {
+                     thread->error = EGL_BAD_MATCH;
+                     share_context = NULL;
+                  } else if (share_context->lose_on_reset != lose_on_reset) {
                      thread->error = EGL_BAD_MATCH;
                      share_context = NULL;
                   }
@@ -1586,6 +1590,8 @@ KHRONOS_CLIENT_LOG("eglCreateContext start\n");
                                 dpy, config, type);
 
                if (context) {
+                  context->robust_access = robust_access;
+                  context->lose_on_reset = lose_on_reset;
                   if (khrn_pointer_map_insert(&process->contexts, process->next_context, context)) {
                      thread->error = EGL_SUCCESS;
                      result = (EGLContext)(size_t)process->next_context++;
@@ -2530,6 +2536,14 @@ EGLAPI void EGLAPIENTRY (* eglGetProcAddress(const char *procname))(void)
    if (!strcmp(procname, "glDiscardFramebufferEXT"))
       return (void(*)(void))glDiscardFramebufferEXT;
 #endif
+   if (!strcmp(procname, "glGetGraphicsResetStatusEXT"))
+      return (void(*)(void))glGetGraphicsResetStatusEXT;
+   if (!strcmp(procname, "glReadnPixelsEXT"))
+      return (void(*)(void))glReadnPixelsEXT;
+   if (!strcmp(procname, "glGetnUniformfvEXT"))
+      return (void(*)(void))glGetnUniformfvEXT;
+   if (!strcmp(procname, "glGetnUniformivEXT"))
+      return (void(*)(void))glGetnUniformivEXT;
 #if GL_OES_EGL_image
    if (!strcmp(procname, "glEGLImageTargetTexture2DOES"))
       return (void(*)(void))glEGLImageTargetTexture2DOES;

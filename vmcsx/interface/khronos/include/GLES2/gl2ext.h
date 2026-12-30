@@ -801,6 +801,22 @@ typedef void (GL_APIENTRYP PFNGLSTARTTILINGQCOMPROC) (GLuint x, GLuint y, GLuint
 typedef void (GL_APIENTRYP PFNGLENDTILINGQCOMPROC) (GLbitfield preserveMask);
 #endif
 
+/* GL_EXT_robustness */
+#ifndef GL_EXT_robustness
+#define GL_EXT_robustness 1
+#define GL_CONTEXT_ROBUST_ACCESS_EXT            0x90F3
+#define GL_LOSE_CONTEXT_ON_RESET_EXT            0x8252
+#define GL_UNKNOWN_CONTEXT_RESET_EXT            0x8255
+#define GL_RESET_NOTIFICATION_STRATEGY_EXT      0x8256
+#define GL_NO_RESET_NOTIFICATION_EXT            0x8261
+#ifdef GL_GLEXT_PROTOTYPES
+GL_APICALL GLenum GL_APIENTRY glGetGraphicsResetStatusEXT (void);
+GL_APICALL void GL_APIENTRY glReadnPixelsEXT (GLint x, GLint y, GLsizei width, GLsizei height, GLenum format, GLenum type, GLsizei bufSize, void *data);
+GL_APICALL void GL_APIENTRY glGetnUniformfvEXT (GLuint program, GLint location, GLsizei bufSize, GLfloat *params);
+GL_APICALL void GL_APIENTRY glGetnUniformivEXT (GLuint program, GLint location, GLsizei bufSize, GLint *params);
+#endif
+#endif
+
 #ifdef __cplusplus
 }
 #endif

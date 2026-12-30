@@ -32,6 +32,7 @@ uint32_t rtos_hw_addr(const void *virt);
 void *rtos_hw_unaddr(uint32_t phys);
 }
 
+#define JOB_SUCCESS 8               /* MM_JOB_STATUS_SUCCESS, there too; what is above are errors */
 #define JOB_BIN_RENDER 0x66000001   /* V3D_BIN_REND_JOB in the kernel's mm_fw_usr_ifc.h */
 /* The driver keeps the memory of a frame until its job is done */
 #define MAX_PENDING 8
@@ -58,6 +59,7 @@ static V3dInfo gInfo;
 
 static android::Mutex gLock;        /* for "done", the positions and gRunning */
 static android::Condition gFinished;
+static unsigned gResets;
 static uint64_t gNumber, gRunning[MAX_PENDING + 1];     /* 0 is an empty place */
 static Job *gFirst, *gLast;
 static unsigned gPending;
@@ -79,9 +81,13 @@ static void finishLocked(Job *job)
 }
 
 /* on libuip's thread or in mm_sync() */
-static void done(void *, uint32_t, uint32_t id, void *)
+static void done(void *, uint32_t status, uint32_t id, void *)
 {
     gLock.lock();
+    if (status > JOB_SUCCESS) {
+        ALOGE("the GPU was reset, job status %u", status);
+        gResets++;
+    }
     finishLocked((Job *)id);
     gLock.unlock();
 }
@@ -95,6 +101,12 @@ uint64_t gles_last_job()
 {
     android::Mutex::Autolock lock(gLock);
     return gNumber;
+}
+
+unsigned gles_resets()
+{
+    android::Mutex::Autolock lock(gLock);
+    return gResets;
 }
 
 bool gles_wait_job(uint64_t number, int64_t ns)

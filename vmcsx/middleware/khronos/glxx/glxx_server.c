@@ -1498,7 +1498,7 @@ void glDrawElements_impl (GLenum mode, GLsizei count, GLenum type, const void *i
       
       if(type==0) {
          int first = (int)indices_pointer;
-         indices_ok = first >= 0 && first < max_index && (first + count -1) <= max_index;
+         indices_ok = first >= 0 && first < max_index && count <= max_index - first;
          indices_handle = MEM_INVALID_HANDLE;
       }
       else {
@@ -1520,7 +1520,7 @@ void glDrawElements_impl (GLenum mode, GLsizei count, GLenum type, const void *i
             // (The client will have worked out how much data it needs and sent that
             // much across).
    
-            indices_ok = (uint32_t)indices_pointer <= buffer_size && (uint32_t)indices_pointer + count * type_size <= buffer_size 
+            indices_ok = (uint32_t)indices_pointer <= buffer_size && (uint64_t)(uint32_t)indices_pointer + (int64_t)count * type_size <= buffer_size 
                && max_index > 0;
 #ifdef REQUIRE_MAX_INDEX_CHECK
             if (indices_ok && max_index != INT_MAX)

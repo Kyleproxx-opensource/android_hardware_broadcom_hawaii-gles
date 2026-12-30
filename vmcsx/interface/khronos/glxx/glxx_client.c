@@ -2370,6 +2370,13 @@ GL_API void GL_APIENTRY glGetIntegerv (GLenum pname, GLint *params)
       case GL_PACK_ALIGNMENT:
          get_integer_internal_20(pname, params);
          break;
+      case GL_RESET_NOTIFICATION_STRATEGY_EXT:
+         params[0] = CLIENT_GET_THREAD_STATE()->opengl.context->lose_on_reset ?
+            GL_LOSE_CONTEXT_ON_RESET_EXT : GL_NO_RESET_NOTIFICATION_EXT;
+         break;
+      case GL_CONTEXT_ROBUST_ACCESS_EXT:
+         params[0] = CLIENT_GET_THREAD_STATE()->opengl.context->robust_access;
+         break;
       default:
          RPC_CALL2_OUT_CTRL(glGetIntegerv_impl,
                             GLGETINTEGERV_ID,
@@ -2568,7 +2575,7 @@ GL_API const GLubyte * GL_APIENTRY glGetString (GLenum name)
       case GL_SHADING_LANGUAGE_VERSION:
          return (const GLubyte *)"OpenGL ES GLSL ES 1.00";
       case GL_EXTENSIONS:
-         return (const GLubyte *)"GL_OES_compressed_ETC1_RGB8_texture GL_OES_compressed_paletted_texture GL_OES_texture_npot GL_OES_depth24 GL_OES_vertex_half_float GL_OES_EGL_image GL_EXT_discard_framebuffer GL_OES_rgb8_rgba8 GL_OES_depth32 GL_OES_packed_depth_stencil GL_OES_EGL_image_external GL_EXT_texture_format_BGRA8888";
+         return (const GLubyte *)"GL_OES_compressed_ETC1_RGB8_texture GL_OES_compressed_paletted_texture GL_OES_texture_npot GL_OES_depth24 GL_OES_vertex_half_float GL_OES_EGL_image GL_EXT_discard_framebuffer GL_OES_rgb8_rgba8 GL_OES_depth32 GL_OES_packed_depth_stencil GL_OES_EGL_image_external GL_EXT_texture_format_BGRA8888 GL_EXT_robustness";
       default:
          set_error(state, GL_INVALID_ENUM);
          return NULL;
@@ -3681,6 +3688,66 @@ GL_API void GL_APIENTRY glReadPixels (GLint x, GLint y, GLsizei width, GLsizei h
 
       // We do not call flush_callback as the spec does not imply a full flush
       // at this point (I think).
+   }
+}
+
+/* GL_EXT_robustness */
+
+GL_APICALL GLenum GL_APIENTRY glGetGraphicsResetStatusEXT (void)
+{
+	LOG_FUNC
+   return IS_OPENGLES_20() ? egl_context_reset_status(CLIENT_GET_THREAD_STATE()->opengl.context) : GL_NO_ERROR;
+}
+
+GL_APICALL void GL_APIENTRY glReadnPixelsEXT (GLint x, GLint y, GLsizei width, GLsizei height, GLenum format, GLenum type, GLsizei bufSize, void *data)
+{
+	LOG_FUNC
+   if (IS_OPENGLES_20()) {
+      GLXX_CLIENT_STATE_T *state = GLXX_GET_CLIENT_STATE();
+
+      /* glReadPixels() reports all other errors, and then it doesn't write */
+      if (width > 0 && height > 0) {
+         uint64_t pitch = get_pitch((uint32_t)width, format, type, (uint32_t)state->alignment.pack);
+         uint64_t size = pitch * (height - 1) + get_pitch((uint32_t)width, format, type, 1);
+
+         if (bufSize < 0 || size > (uint64_t)bufSize) {
+            set_error(state, GL_INVALID_OPERATION);
+            return;
+         }
+      }
+      glReadPixels(x, y, width, height, format, type, data);
+   }
+}
+
+GL_APICALL void GL_APIENTRY glGetnUniformfvEXT (GLuint program, GLint location, GLsizei bufSize, GLfloat *params)
+{
+	LOG_FUNC
+   if (IS_OPENGLES_20()) {
+      GLfloat values[16];
+      int count = glGetUniformfv_impl_20(program, location, values);
+
+      if (count > 0) {
+         if (bufSize < (GLsizei)(count * sizeof(values[0])))
+            set_error(GLXX_GET_CLIENT_STATE(), GL_INVALID_OPERATION);
+         else
+            memcpy(params, values, count * sizeof(values[0]));
+      }
+   }
+}
+
+GL_APICALL void GL_APIENTRY glGetnUniformivEXT (GLuint program, GLint location, GLsizei bufSize, GLint *params)
+{
+	LOG_FUNC
+   if (IS_OPENGLES_20()) {
+      GLint values[16];
+      int count = glGetUniformiv_impl_20(program, location, values);
+
+      if (count > 0) {
+         if (bufSize < (GLsizei)(count * sizeof(values[0])))
+            set_error(GLXX_GET_CLIENT_STATE(), GL_INVALID_OPERATION);
+         else
+            memcpy(params, values, count * sizeof(values[0]));
+      }
    }
 }
 

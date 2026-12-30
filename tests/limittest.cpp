@@ -3,7 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  *
  * What games ask for beyond the minimum: many uniforms, depth and stencil in one renderbuffer,
- * textures in the vertex shader.
+ * textures in the vertex shader, and to be told when the GPU was reset. With the argument "hang" it
+ * gives the GPU a frame that takes longer than the kernel allows.
  */
 #include <EGL/egl.h>
 #include <GLES2/gl2.h>
@@ -285,7 +286,105 @@ static void vertexTexture()
     while (glGetError()) {}
 }
 
-int main()
+static void check(const char *what, bool ok)
+{
+    printf("%-50s %s\n", what, ok ? "ok" : "WRONG");
+    sFailed += !ok;
+}
+
+typedef GLenum (*ResetStatus)();
+typedef void (*ReadnPixels)(GLint, GLint, GLsizei, GLsizei, GLenum, GLenum, GLsizei, void *);
+typedef void (*GetnUniformfv)(GLuint, GLint, GLsizei, GLfloat *);
+
+static void robustness(EGLDisplay d, EGLConfig c, EGLSurface s, bool hang)
+{
+    const EGLint attribs[] = { EGL_CONTEXT_CLIENT_VERSION, 2,
+                               0x30bf /* ROBUST_ACCESS */, EGL_TRUE,
+                               0x3138 /* RESET_NOTIFICATION_STRATEGY */, 0x31bf /* LOSE */,
+                               EGL_NONE };
+    EGLContext old = eglGetCurrentContext(), ctx = eglCreateContext(d, c, EGL_NO_CONTEXT, attribs);
+    if (!ctx) {
+        printf("no context that reports resets, error %x\n", eglGetError());
+        return;
+    }
+    check("not shared with a context that does not report",
+          !eglCreateContext(d, c, old, attribs) && eglGetError() == EGL_BAD_MATCH);
+    eglMakeCurrent(d, s, s, ctx);
+    ResetStatus status = (ResetStatus)eglGetProcAddress("glGetGraphicsResetStatusEXT");
+    ReadnPixels read = (ReadnPixels)eglGetProcAddress("glReadnPixelsEXT");
+    GetnUniformfv get = (GetnUniformfv)eglGetProcAddress("glGetnUniformfvEXT");
+    GLint v = 0;
+    glGetIntegerv(0x8256 /* RESET_NOTIFICATION_STRATEGY */, &v);
+    check("strategy", v == 0x8252 && !glGetError());
+    check("no reset", status() == GL_NO_ERROR);
+
+    GLuint p = program("attribute vec4 p;void main(){gl_Position=p;}",
+                       "precision mediump float;uniform vec4 c;void main(){gl_FragColor=c;}");
+    const GLint loc = glGetUniformLocation(p, "c");
+    glUniform4f(loc, 1, .5f, 0, 1);
+    GLfloat u[5] = { 9, 9, 9, 9, 9 };
+    get(p, loc, 15, u);
+    check("uniform, too little room", glGetError() == GL_INVALID_OPERATION && u[0] == 9);
+    get(p, loc, 16, u);
+    check("uniform", !glGetError() && u[0] == 1 && u[1] == .5f && u[3] == 1 && u[4] == 9);
+    quad(1, 0);
+    GLubyte px[64] = {};
+    read(0, 0, 3, 3, GL_RGBA, GL_UNSIGNED_BYTE, 35, px);
+    check("pixels, too little room", glGetError() == GL_INVALID_OPERATION && !px[0]);
+    read(0, 0, 3, 3, GL_RGBA, GL_UNSIGNED_BYTE, 36, px);
+    check("pixels", !glGetError() && px[0] == 255 && px[35] == 255 && !px[36]);
+
+    GLuint b[2];
+    const GLubyte index[] = { 0, 1, 2, 3 };
+    glGenBuffers(2, b);
+    glBindBuffer(GL_ARRAY_BUFFER, b[0]);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(kQuad), kQuad, GL_STATIC_DRAW);
+    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 0, 0);
+    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    check("all vertices of a buffer", !glGetError());
+    glDrawArrays(GL_TRIANGLE_STRIP, 1, 4);
+    check("one vertex too many", glGetError());
+    glDrawArrays(GL_TRIANGLES, 3, 0x7ffffffe);
+    check("far too many vertices", glGetError());
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, b[1]);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(index), index, GL_STATIC_DRAW);
+    glDrawElements(GL_TRIANGLES, 0x7ffffffe, GL_UNSIGNED_SHORT, (void *)4);
+    check("far too many indices", glGetError());
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
+
+    if (hang) {
+        GLuint fb, t;
+        glGenFramebuffers(1, &fb);
+        glGenTextures(1, &t);
+        glBindTexture(GL_TEXTURE_2D, t);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 2048, 2048, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+        glBindFramebuffer(GL_FRAMEBUFFER, fb);
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, t, 0);
+        glViewport(0, 0, 2048, 2048);
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_ONE, GL_ONE);
+        program("attribute vec4 p;varying vec4 c;void main(){gl_Position=p;c=p;}",
+                "precision mediump float;varying vec4 c;void main(){vec4 v=c;"
+                "for(int i=0;i<20;i++)v=sin(v*3.)+c;gl_FragColor=v;}");
+        for (int i = 0; i < 100; i++)
+            quad(1, 0);
+        glFinish();
+        const GLenum first = status();
+        printf("after a frame that takes too long: status %x, then %x\n", first, status());
+        check("the reset is reported once", first == 0x8255);
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        glDisable(GL_BLEND);
+        glViewport(0, 0, 64, 64);
+        program("attribute vec4 p;void main(){gl_Position=p;}",
+                "void main(){gl_FragColor=vec4(0.,1.,0.,1.);}");
+        quad(1, 0);
+        expect("drawing afterwards", 32, 32, 0, 255, 0);
+    }
+    eglMakeCurrent(d, s, s, old);
+}
+
+int main(int argc, char **argv)
 {
     EGLDisplay d = eglGetDisplay(EGL_DEFAULT_DISPLAY);
     eglInitialize(d, NULL, NULL);
@@ -326,6 +425,7 @@ int main()
     stencil("depth24 + stencil8", GL_DEPTH_COMPONENT24_OES, GL_STENCIL_INDEX8);
     stencil("depth16 + stencil8", GL_DEPTH_COMPONENT16, GL_STENCIL_INDEX8);
     vertexTexture();
+    robustness(d, c, s, argc > 1 && !strcmp(argv[1], "hang"));
     printf("%d wrong\n", sFailed);
     return sFailed != 0;
 }
