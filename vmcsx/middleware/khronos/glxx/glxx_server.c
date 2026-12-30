@@ -122,6 +122,7 @@ KHRN_IMAGE_FORMAT_T glxx_get_depth_image_format(GLXX_SERVER_STATE_T *state)
             result = DEPTH_16_TF;
             break;
          case RB_DEPTH24_T:
+         case RB_DEPTH24_STENCIL8_T:
             result = DEPTH_32_TF;
             break;
          default:
@@ -156,6 +157,7 @@ static KHRN_IMAGE_FORMAT_T get_stencil_image_format(GLXX_SERVER_STATE_T *state)
          GLXX_RENDERBUFFER_T *renderbuffer = (GLXX_RENDERBUFFER_T *)mem_lock(rbhandle);
          switch (renderbuffer->type) {
          case RB_STENCIL_T:
+         case RB_DEPTH24_STENCIL8_T:
             result = DEPTH_32_TF;
             break;
          default:
@@ -3184,7 +3186,8 @@ static GLboolean is_internal_format(GLXX_SERVER_STATE_T *state,GLenum format)
           format == GL_DEPTH_COMPONENT16 ||
           format == GL_DEPTH_COMPONENT24_OES ||
           format == GL_STENCIL_INDEX8 ||
-          format == GL_DEPTH_COMPONENT32_OES
+          format == GL_DEPTH_COMPONENT32_OES ||
+          format == GL_DEPTH24_STENCIL8_OES
 /* TODO confirm whether these values are permissable (defined in 2.0 headers but not in core spec as allowed formats)
              format == GL_DEPTH_COMPONENT ||
              format == GL_RGB ||
@@ -3288,6 +3291,11 @@ int glGetRenderbufferParameteriv_impl (GLenum target, GLenum pname, GLint* param
             case DEPTH_16_TF:
                params[0] = GL_DEPTH_COMPONENT16;
                break;
+            case DEPTH_32_TLBD:
+               params[0] = renderbuffer->type == RB_DEPTH16_T ? GL_DEPTH_COMPONENT16 :
+                           renderbuffer->type == RB_STENCIL_T ? GL_STENCIL_INDEX8 :
+                           renderbuffer->type == RB_DEPTH24_T ? GL_DEPTH_COMPONENT24_OES : GL_DEPTH24_STENCIL8_OES;
+               break;
             default:
                UNREACHABLE();
                break;
@@ -3311,11 +3319,12 @@ int glGetRenderbufferParameteriv_impl (GLenum target, GLenum pname, GLint* param
             result = 1;
             break;
          case GL_RENDERBUFFER_DEPTH_SIZE:
-            params[0] = storage ? khrn_image_get_z_size(storage->format) : 0;
+            params[0] = storage && renderbuffer->type != RB_STENCIL_T ? khrn_image_get_z_size(storage->format) : 0;
             result = 1;
             break;
          case GL_RENDERBUFFER_STENCIL_SIZE:
-            params[0] = storage ? khrn_image_get_stencil_size(storage->format) : 0;
+            params[0] = storage && renderbuffer->type != RB_DEPTH16_T && renderbuffer->type != RB_DEPTH24_T ?
+                        khrn_image_get_stencil_size(storage->format) : 0;
             result = 1;
             break;
          default:

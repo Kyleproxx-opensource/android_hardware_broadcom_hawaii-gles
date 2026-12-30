@@ -49,6 +49,7 @@ static KHRN_IMAGE_FORMAT_T convert_format(GLenum format)
    case GL_DEPTH_COMPONENT32_OES:
    /* case GL_STENCIL_INDEX: TODO confirm if this is a permissable value */
    case GL_STENCIL_INDEX8:
+   case GL_DEPTH24_STENCIL8_OES:
 #ifdef __VIDEOCORE4__
       return DEPTH_32_TLBD;
 #else
@@ -247,6 +248,8 @@ static GLXX_RENDERBUFFER_TYPE_T convert_renderbuffer_type(GLenum format)
    /* case GL_STENCIL_INDEX: TODO confirm whether this is a permissable format */
    case GL_STENCIL_INDEX8:
       return RB_STENCIL_T;
+   case GL_DEPTH24_STENCIL8_OES:
+      return RB_DEPTH24_STENCIL8_T;
    default:
       UNREACHABLE();
       return RB_NEW_T;

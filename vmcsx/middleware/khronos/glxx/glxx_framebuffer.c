@@ -158,6 +158,7 @@ bool glxx_framebuffer_hw_support(KHRN_IMAGE_FORMAT_T format)
 #define ATTACHMENT_DEPTH16 3   //Attachment type is DEPTH, is complete and the image is 16bpp
 #define ATTACHMENT_DEPTH24 4   //Attachment type is DEPTH, is complete and the image is 24bpp
 #define ATTACHMENT_STENCIL 5   //Attachment type is STENCIL and is complete
+#define ATTACHMENT_DEPTH24_STENCIL8 7 //Either of them, or both
 #define ATTACHMENT_UNSUPPORTED 6//Attachment type is valid but rendering is not supported
 
 static uint32_t attachment_get_status(GLXX_ATTACHMENT_INFO_T *attachment, uint32_t *width, uint32_t *height)
@@ -180,6 +181,8 @@ static uint32_t attachment_get_status(GLXX_ATTACHMENT_INFO_T *attachment, uint32
          result = ATTACHMENT_DEPTH24; break;
       case RB_STENCIL_T:
          result = ATTACHMENT_STENCIL; break;
+      case RB_DEPTH24_STENCIL8_T:
+         result = ATTACHMENT_DEPTH24_STENCIL8; break;
       default:
          UNREACHABLE();
       }
@@ -293,12 +296,15 @@ GLenum glxx_framebuffer_check_status(GLXX_FRAMEBUFFER_T *framebuffer)
    else {
       if (ca == ATTACHMENT_MISSING)
          result = GL_FRAMEBUFFER_UNSUPPORTED;
+#ifndef __VIDEOCORE4__   /* always has 24 bits of depth and 8 of stencil */
       else if (da == ATTACHMENT_DEPTH16 && sa != ATTACHMENT_MISSING)
          result = GL_FRAMEBUFFER_UNSUPPORTED;
+#endif
       else {
          GLboolean color_complete = (ca == ATTACHMENT_MISSING || ca == ATTACHMENT_COLOR);
-         GLboolean depth_complete = (da == ATTACHMENT_MISSING || da == ATTACHMENT_DEPTH16 || da == ATTACHMENT_DEPTH24);
-         GLboolean stencil_complete = (sa == ATTACHMENT_MISSING || sa == ATTACHMENT_STENCIL);
+         GLboolean depth_complete = (da == ATTACHMENT_MISSING || da == ATTACHMENT_DEPTH16 || da == ATTACHMENT_DEPTH24 ||
+                                      da == ATTACHMENT_DEPTH24_STENCIL8);
+         GLboolean stencil_complete = (sa == ATTACHMENT_MISSING || sa == ATTACHMENT_STENCIL || sa == ATTACHMENT_DEPTH24_STENCIL8);
 
          if (!color_complete || !depth_complete || !stencil_complete)
             result = GL_FRAMEBUFFER_INCOMPLETE_ATTACHMENT;

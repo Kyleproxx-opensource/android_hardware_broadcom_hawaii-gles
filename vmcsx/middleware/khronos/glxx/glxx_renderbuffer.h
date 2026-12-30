@@ -20,7 +20,8 @@ typedef enum {
    RB_COLOR_T,
    RB_DEPTH16_T,
    RB_DEPTH24_T,
-   RB_STENCIL_T
+   RB_STENCIL_T,
+   RB_DEPTH24_STENCIL8_T
 } GLXX_RENDERBUFFER_TYPE_T;
 
 typedef struct {
