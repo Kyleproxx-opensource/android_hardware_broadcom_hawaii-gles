@@ -1438,7 +1438,7 @@ int glxx_get_integer_internal(GLXX_SERVER_STATE_T *state, GLenum pname, int *par
          result = 0;
       }
       else {
-         params[0] = GL20_CONFIG_MAX_UNIFORM_VECTORS;              // 128
+         params[0] = GL20_CONFIG_MAX_UNIFORM_VECTORS;              // 256
          result = 1;
       }         
       break;
@@ -1488,7 +1488,7 @@ int glxx_get_integer_internal(GLXX_SERVER_STATE_T *state, GLenum pname, int *par
          result = 0;
       }
       else {
-         params[0] = GL20_CONFIG_MAX_UNIFORM_VECTORS;              // 128
+         params[0] = GL20_CONFIG_MAX_UNIFORM_VECTORS;              // 256
          result = 1;
       }         
       break;
