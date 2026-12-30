@@ -1325,10 +1325,7 @@ int glxx_get_integer_internal(GLXX_SERVER_STATE_T *state, GLenum pname, int *par
          result = 1;
       }
       else {
-          if (state->mh_multi == MEM_INVALID_HANDLE)
-            params[0] = 1;
-         else
-            params[0] = 4;
+         params[0] = GL11_CONFIG_SUBPIXEL_BITS;
          result = 1;
       }
       break;
