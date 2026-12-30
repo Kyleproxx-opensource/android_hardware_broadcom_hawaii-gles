@@ -152,6 +152,8 @@ typedef struct
    Dataflow** frag_scalar_values;   // the Dataflow nodes for this uniform in the fragment shader, or NULL if not in that shader
    unsigned int row;                // the next slot available for packing non-sampler uniforms
    StringBuilder sb;                // the uniform's name as qualified so far
+   unsigned int num_fsamplers;      // samplers the fragment shader uses; those only the vertex shader uses come after them
+   unsigned int num_vsamplers;
 } pack_uniform_t;
 
 /*
@@ -192,10 +194,6 @@ static void pack_array(pack_uniform_t* context, GLenum type, unsigned int array_
                 context->vert_scalar_values[i * scalar_count + j]->iodependents.count > 0 ||
                 requires_forced_packing(context->vert_scalar_values[i * scalar_count + j]))
             {
-               if (DATAFLOW_CONST_SAMPLER == context->vert_scalar_values[i * scalar_count + j]->flavour) {
-                  assert(0);     // TODO: compiler error here
-               }
-
                active = true;
                break;
             }
@@ -223,10 +221,26 @@ static void pack_array(pack_uniform_t* context, GLenum type, unsigned int array_
 
       for (i = 0; i < array_length; i++) {
          if (type == GL_SAMPLER_2D || type == GL_SAMPLER_CUBE || type == GL_SAMPLER_EXTERNAL_OES) {
-            vcos_assert(context->frag_scalar_values[i * scalar_count + j]->flavour == DATAFLOW_CONST_SAMPLER);
-
             {
-               unsigned location = context->frag_scalar_values[i]->u.const_sampler.location;
+               Dataflow *frag = context->frag_scalar_values ? context->frag_scalar_values[i] : NULL;
+               Dataflow *vert = context->vert_scalar_values ? context->vert_scalar_values[i] : NULL;
+               unsigned location = frag ? frag->u.const_sampler.location : SAMPLER_LOCATION_UNDEFINED;
+
+               vcos_assert(!frag || frag->flavour == DATAFLOW_CONST_SAMPLER);
+               vcos_assert(!vert || vert->flavour == DATAFLOW_CONST_SAMPLER);
+
+               /* each shader was numbered on its own, now they have to agree */
+               if (vert && vert->u.const_sampler.location != SAMPLER_LOCATION_UNDEFINED) {
+                  if (location == (unsigned int)SAMPLER_LOCATION_UNDEFINED) {
+                     location = context->num_fsamplers + context->num_vsamplers++;
+                     if (location >= SLANG_MAX_NUM_FSAMPLERS) {
+                        // Too many samplers.
+                        glsl_compile_error(ERROR_CUSTOM, 27, vert->line_num, NULL);
+                        return;
+                     }
+                  }
+                  vert->u.const_sampler.location = location;
+               }
 
                if (location != (unsigned int)SAMPLER_LOCATION_UNDEFINED) {
                   vcos_assert(location < SLANG_MAX_NUM_FSAMPLERS);
@@ -238,7 +252,10 @@ static void pack_array(pack_uniform_t* context, GLenum type, unsigned int array_
                      context->program->num_samplers = location + 1;
                }
             
-               context->frag_scalar_values[i]->u.const_sampler.name = name;
+               if (frag)
+                  frag->u.const_sampler.name = name;
+               if (vert)
+                  vert->u.const_sampler.name = name;
             }
          } else {
             for (j = 0; j < scalar_count; j++)
@@ -863,12 +880,11 @@ bool glsl_compile_and_link(slang_program* program)
          program->samplers[i].uniform = -1;
 #endif
 
-      // Assert that we don't need to worry about samplers in the vertex shader.
-      vcos_assert(0 == SLANG_MAX_NUM_VSAMPLERS);
-
       // Set up context.
       context.program = program;
       context.row = SLANG_UNIFORMS_BASE_ROW;
+      context.num_fsamplers = glsl_dataflow_num_samplers();
+      context.num_vsamplers = 0;
       context.sb.buf = NULL; // this ensures that glsl_sb_reset() allocates a new buffer the first time round
 
       if (!pack_uniforms(SHADER_FRAGMENT, &context, f_dataflow_sources, v_dataflow_sources, f_dataflow_sources->uniforms->head))

@@ -229,5 +229,6 @@ extern const char *dot__const_float__const_vec4__const_vec4__body;
 
 // Shader language implementations of the built in functions.
 extern const char* sampler_functions;
+extern const char* vertex_sampler_functions;
 
 #endif // HEADER_SHADER_H

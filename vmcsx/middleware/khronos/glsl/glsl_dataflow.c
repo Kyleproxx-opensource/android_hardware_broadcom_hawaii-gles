@@ -4427,16 +4427,28 @@ Dataflow* glsl_dataflow_construct_threadswitch(int line_num, Dataflow* operand)
 	return dataflow;
 }
 
+unsigned int glsl_dataflow_num_samplers(void)
+{
+   int i;
+   unsigned int count = 0;
+
+   for (i = 0; i < TEXTURE_UNIT_COUNT; i++)
+      count = _max(count, (unsigned int)next_sampler_index_offsets[i] * TEXTURE_UNIT_COUNT);
+   return count;
+}
+
 static INLINE void expr_calculate_dataflow_texture_lookup(Dataflow** scalar_values, Expr* expr)
 {
    switch (g_ShaderFlavour)
    {
       case SHADER_VERTEX:
+#ifndef __VIDEOCORE4__
          {
             // Texture lookups in vertex shader not supported.
             glsl_compile_error(ERROR_CUSTOM, 26, g_LineNumber, NULL);
             return;
          }
+#endif
 
       case SHADER_FRAGMENT:
          {
@@ -4517,6 +4529,13 @@ static INLINE void expr_calculate_dataflow_texture_lookup(Dataflow** scalar_valu
             expr_calculate_dataflow(&sampler_scalar_value, sampler_expr);
             expr_calculate_dataflow(coord_scalar_values, coord_expr);
             expr_calculate_dataflow(&bias_or_lod_scalar_value, bias_or_lod_expr);
+#ifdef __VIDEOCORE4__
+            // Neighbouring vertices say nothing about the size of a texel, so the level is always
+            // explicit; without one it is the base level. The hardware takes it like a bias (see
+            // get_sampler_details()).
+            if (SHADER_VERTEX == g_ShaderFlavour)
+               lookup_type = LOOKUP_LOD;
+#endif
 
             current_texture_unit = (TextureUnit)((last_used_texture_unit + 1) % TEXTURE_UNIT_COUNT);
 
@@ -4598,7 +4617,11 @@ static INLINE void expr_calculate_dataflow_texture_lookup(Dataflow** scalar_valu
                case LOOKUP_LOD:
                   gadget_set_bias_or_lod = glsl_dataflow_construct_texture_lookup_set(
                      expr->line_num,
+#ifdef __VIDEOCORE4__
+                     DATAFLOW_TEX_SET_BIAS,
+#else
                      DATAFLOW_TEX_SET_LOD,
+#endif
                      sampler_scalar_value,
                      bias_or_lod_scalar_value,
                      last_gadget_get_r[current_texture_unit],

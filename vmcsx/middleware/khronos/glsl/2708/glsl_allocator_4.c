@@ -3478,6 +3478,8 @@ static void get_sampler_details(Dataflow *sampler, uint32_t *dest_detail0, uint3
    case DATAFLOW_CONST_SAMPLER:
       *dest_detail0 = 0;
       *dest_detail1 = sampler->u.const_sampler.location & ~0x80000000;
+      if (!(shader_type & GLSL_BACKEND_TYPE_FRAGMENT))
+         *dest_detail1 |= BACKEND_SAMPLER_EXPLICIT_LOD;
       break;
 #ifdef __BCM2708A0__
    case DATAFLOW_INDEXED_UNIFORM_SAMPLER:

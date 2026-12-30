@@ -1468,7 +1468,7 @@ int glxx_get_integer_internal(GLXX_SERVER_STATE_T *state, GLenum pname, int *par
          result = 0;
       }
       else {
-         params[0] = 0;
+         params[0] = GL20_CONFIG_MAX_TEXTURE_UNITS;                // 8
          result = 1;
       }         
       break;

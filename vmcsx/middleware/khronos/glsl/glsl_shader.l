@@ -380,7 +380,7 @@ void glsl_init_lexer(void)
    g_FileNumber = -1;
 
    g_ShaderSourceCurrentIndex = -1;
-   s_CurrentBufferState = pp_scan_string(sampler_functions);
+   s_CurrentBufferState = pp_scan_string(g_ShaderFlavour == SHADER_VERTEX ? vertex_sampler_functions : sampler_functions);
 }
 
 void glsl_term_lexer(void)

@@ -588,6 +588,8 @@ extern Dataflow *glsl_dataflow_priority_queue_pop(DataflowPriorityQueue* queue);
 
 #ifdef __VIDEOCORE4__
 
+/* how many samplers the shader compiled last uses */
+extern unsigned int glsl_dataflow_num_samplers(void);
 extern MEM_HANDLE_T glsl_dataflow_copy_to_relocatable(uint32_t count, Dataflow **dataflow_out, Dataflow **dataflow_in, void *in_offset);
 extern void glsl_dataflow_copy(uint32_t count, Dataflow **dataflow_out, Dataflow **dataflow_in, void *in_offset, Dataflow **inputs, uint32_t num_inputs, DataflowFlavour input_flavour, bool *texture_rb_swap);
 #endif

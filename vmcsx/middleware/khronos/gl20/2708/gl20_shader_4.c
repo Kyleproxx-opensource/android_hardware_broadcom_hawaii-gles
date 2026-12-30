@@ -125,7 +125,7 @@ bool gl20_hw_emit_shaders(GL20_LINK_RESULT_T *link_result, GLXX_LINK_RESULT_KEY_
    {
       /* offline vertex shader */
       last_vpm_read = fetch_all_es20_attributes(attrib, key->attribs, link_result->vattribs_live, data->vattribs_order);
-      glsl_dataflow_copy(5+link_result->vary_count, shaded, (Dataflow **)link_result->nodes+5, base, attrib, 4*GLXX_CONFIG_MAX_VERTEX_ATTRIBS, DATAFLOW_ATTRIBUTE, NULL);
+      glsl_dataflow_copy(5+link_result->vary_count, shaded, (Dataflow **)link_result->nodes+5, base, attrib, 4*GLXX_CONFIG_MAX_VERTEX_ATTRIBS, DATAFLOW_ATTRIBUTE, texture_rb_swap);
       has_point_size = key->primitive_type == 0 && shaded[4] != NULL;
       point_size = has_point_size ? shaded[4] : NULL;
       last_vpm_write = glxx_vertex_backend(shaded[0], shaded[1], shaded[2], shaded[3], point_size, true, true, shaded+5, vary_map, vary_count, key->rso_format);
@@ -135,7 +135,7 @@ bool gl20_hw_emit_shaders(GL20_LINK_RESULT_T *link_result, GLXX_LINK_RESULT_KEY_
    {
       /* coordinate shader */
       last_vpm_read = fetch_all_es20_attributes(attrib, key->attribs, link_result->cattribs_live, data->cattribs_order);
-      glsl_dataflow_copy(5, shaded, (Dataflow **)link_result->nodes+5, base, attrib, 4*GLXX_CONFIG_MAX_VERTEX_ATTRIBS, DATAFLOW_ATTRIBUTE, NULL);
+      glsl_dataflow_copy(5, shaded, (Dataflow **)link_result->nodes+5, base, attrib, 4*GLXX_CONFIG_MAX_VERTEX_ATTRIBS, DATAFLOW_ATTRIBUTE, texture_rb_swap);
       has_point_size = key->primitive_type == 0 && shaded[4] != NULL;
       point_size = has_point_size ? shaded[4] : NULL;
       last_vpm_write = glxx_vertex_backend(shaded[0], shaded[1], shaded[2], shaded[3], point_size, true, false, NULL, NULL, 0, key->rso_format);
@@ -146,7 +146,7 @@ bool gl20_hw_emit_shaders(GL20_LINK_RESULT_T *link_result, GLXX_LINK_RESULT_KEY_
 
       /* vertex shader */
       last_vpm_read = fetch_all_es20_attributes(attrib, key->attribs, link_result->vattribs_live, data->vattribs_order);
-      glsl_dataflow_copy(5+link_result->vary_count, shaded, (Dataflow **)link_result->nodes+5, base, attrib, 4*GLXX_CONFIG_MAX_VERTEX_ATTRIBS, DATAFLOW_ATTRIBUTE, NULL);
+      glsl_dataflow_copy(5+link_result->vary_count, shaded, (Dataflow **)link_result->nodes+5, base, attrib, 4*GLXX_CONFIG_MAX_VERTEX_ATTRIBS, DATAFLOW_ATTRIBUTE, texture_rb_swap);
       point_size = has_point_size ? shaded[4] : NULL;
       last_vpm_write = glxx_vertex_backend(shaded[0], shaded[1], shaded[2], shaded[3], point_size, false, true, shaded+5, vary_map, vary_count, key->rso_format);
       glxx_iodep(last_vpm_write, last_vpm_read);

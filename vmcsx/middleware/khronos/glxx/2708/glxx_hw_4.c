@@ -2084,10 +2084,13 @@ static bool glxx_install_tex_param(GLXX_SERVER_STATE_T *state, uint32_t *locatio
    MEM_HANDLE_T thandle;
    GLXX_TEXTURE_T *texture;
    uint32_t texture_swizzle = 0;
+   /* bit 0 of the third parameter: don't calculate the level of detail */
+   const uint32_t explicit_lod = (u1 & BACKEND_SAMPLER_EXPLICIT_LOD) ? 1 << 30 | 1 : 0;
    bool is_blob = false;
    MEM_HANDLE_T handle = MEM_INVALID_HANDLE;
 
    *location = 0;
+   u1 &= ~BACKEND_SAMPLER_EXPLICIT_LOD;
 
    if (IS_GL_11(state))
    {
@@ -2155,7 +2158,7 @@ static bool glxx_install_tex_param(GLXX_SERVER_STATE_T *state, uint32_t *locatio
          *location = 4 << 8 | 4 << 20;
          break;
       default:
-         *location = 0;
+         *location = explicit_lod;
       }
    }
    else switch (u0)
@@ -2253,14 +2256,14 @@ static bool glxx_install_tex_param(GLXX_SERVER_STATE_T *state, uint32_t *locatio
          if (!is_cube || !texture->is_cube)
          {
             //XXX TODO find out why are we getting !texture->is_cube
-            *location = 0;
+            *location = explicit_lod;
          }
          else
          {
             uint32_t stride = glxx_texture_get_cube_stride(texture);
             vcos_assert(!(stride & 0xfff));
 
-            *location = stride | 1 << 30;
+            *location = stride | 1 << 30 | explicit_lod;
          }
          break;
       }

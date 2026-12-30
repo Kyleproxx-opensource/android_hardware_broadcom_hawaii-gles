@@ -1673,99 +1673,105 @@ const char *not__const_bvec4__const_bvec4__body =
 // Texture Lookup Functions
 //
 
-const char* sampler_functions =
-"vec4 texture2D(sampler2D sampler, vec2 coord, float bias)"
-"{"
-"   return $$texture_2d_bias(sampler, coord.st, bias);"
-"}"
+#define SAMPLER_FUNCTIONS \
+"vec4 texture2D(sampler2D sampler, vec2 coord, float bias)" \
+"{" \
+"   return $$texture_2d_bias(sampler, coord.st, bias);" \
+"}" \
+\
+"vec4 texture2D(sampler2D sampler, vec2 coord)" \
+"{" \
+"   return $$texture_2d_bias(sampler, coord.st, 0.0);" \
+"}" \
+\
+"vec4 texture2DProj(sampler2D sampler, vec3 coord, float bias)" \
+"{" \
+"   return $$texture_2d_bias(sampler, coord.st /= coord[2], bias);" \
+"}" \
+\
+"vec4 texture2DProj(sampler2D sampler, vec3 coord)" \
+"{" \
+"   return $$texture_2d_bias(sampler, coord.st /= coord[2], 0.0);" \
+"}" \
+\
+"vec4 texture2DProj(sampler2D sampler, vec4 coord, float bias)" \
+"{" \
+"   return $$texture_2d_bias(sampler, coord.st /= coord[3], bias);" \
+"}" \
+\
+"vec4 texture2DProj(sampler2D sampler, vec4 coord)" \
+"{" \
+"   return $$texture_2d_bias(sampler, coord.st /= coord[3], 0.0);" \
+"}" \
+\
+"vec4 texture2D(samplerExternalOES sampler, vec2 coord, float bias)" \
+"{" \
+"   return $$texture_2d_bias(sampler, coord.st, bias);" \
+"}" \
+\
+"vec4 texture2D(samplerExternalOES sampler, vec2 coord)" \
+"{" \
+"   return $$texture_2d_bias(sampler, coord.st, 0.0);" \
+"}" \
+\
+"vec4 texture2DProj(samplerExternalOES sampler, vec3 coord, float bias)" \
+"{" \
+"   return $$texture_2d_bias(sampler, coord.st /= coord[2], bias);" \
+"}" \
+\
+"vec4 texture2DProj(samplerExternalOES sampler, vec3 coord)" \
+"{" \
+"   return $$texture_2d_bias(sampler, coord.st /= coord[2], 0.0);" \
+"}" \
+\
+"vec4 texture2DProj(samplerExternalOES sampler, vec4 coord, float bias)" \
+"{" \
+"   return $$texture_2d_bias(sampler, coord.st /= coord[3], bias);" \
+"}" \
+\
+"vec4 texture2DProj(samplerExternalOES sampler, vec4 coord)" \
+"{" \
+"   return $$texture_2d_bias(sampler, coord.st /= coord[3], 0.0);" \
+"}" \
+\
+"vec4 textureCube(samplerCube sampler, vec3 coord, float bias)" \
+"{" \
+"   vec3 abs_coord = abs(coord);" \
+"   float maxabs = max(abs_coord[0], max(abs_coord[1], abs_coord[2]));" \
+"   vec3 norm_coord = coord / maxabs;" \
+"   return $$texture_cube_bias(sampler, norm_coord, bias);" \
+"}" \
+\
+"vec4 textureCube(samplerCube sampler, vec3 coord)" \
+"{" \
+"   return textureCube(sampler, coord, 0.0);" \
+"}" \
+   ""
 
-"vec4 texture2D(sampler2D sampler, vec2 coord)"
-"{"
-"   return $$texture_2d_bias(sampler, coord.st, 0.0);"
-"}"
+#define SAMPLER_LOD_FUNCTIONS \
+"vec4 texture2DLod(sampler2D sampler, vec2 coord, float lod)" \
+"{" \
+"   return $$texture_2d_lod(sampler, coord.st, lod);" \
+"}" \
+\
+"vec4 texture2DProjLod(sampler2D sampler, vec3 coord, float lod)" \
+"{" \
+"   return $$texture_2d_lod(sampler, coord.st /= coord[2], lod);" \
+"}" \
+\
+"vec4 texture2DProjLod(sampler2D sampler, vec4 coord, float lod)" \
+"{" \
+"   return $$texture_2d_lod(sampler, coord.st /= coord[3], lod);" \
+"}" \
+"vec4 textureCubeLod(samplerCube sampler, vec3 coord, float lod)" \
+"{" \
+"   vec3 abs_coord = abs(coord);" \
+"   float maxabs = max(abs_coord[0], max(abs_coord[1], abs_coord[2]));" \
+"   return $$texture_cube_lod(sampler, coord / maxabs, lod);" \
+"}" \
+   ""
 
-"vec4 texture2DProj(sampler2D sampler, vec3 coord, float bias)"
-"{"
-"   return $$texture_2d_bias(sampler, coord.st /= coord[2], bias);"
-"}"
+const char* sampler_functions = SAMPLER_FUNCTIONS "\n";
 
-"vec4 texture2DProj(sampler2D sampler, vec3 coord)"
-"{"
-"   return $$texture_2d_bias(sampler, coord.st /= coord[2], 0.0);"
-"}"
-
-"vec4 texture2DProj(sampler2D sampler, vec4 coord, float bias)"
-"{"
-"   return $$texture_2d_bias(sampler, coord.st /= coord[3], bias);"
-"}"
-
-"vec4 texture2DProj(sampler2D sampler, vec4 coord)"
-"{"
-"   return $$texture_2d_bias(sampler, coord.st /= coord[3], 0.0);"
-"}"
-
-"vec4 texture2D(samplerExternalOES sampler, vec2 coord, float bias)"
-"{"
-"   return $$texture_2d_bias(sampler, coord.st, bias);"
-"}"
-
-"vec4 texture2D(samplerExternalOES sampler, vec2 coord)"
-"{"
-"   return $$texture_2d_bias(sampler, coord.st, 0.0);"
-"}"
-
-"vec4 texture2DProj(samplerExternalOES sampler, vec3 coord, float bias)"
-"{"
-"   return $$texture_2d_bias(sampler, coord.st /= coord[2], bias);"
-"}"
-
-"vec4 texture2DProj(samplerExternalOES sampler, vec3 coord)"
-"{"
-"   return $$texture_2d_bias(sampler, coord.st /= coord[2], 0.0);"
-"}"
-
-"vec4 texture2DProj(samplerExternalOES sampler, vec4 coord, float bias)"
-"{"
-"   return $$texture_2d_bias(sampler, coord.st /= coord[3], bias);"
-"}"
-
-"vec4 texture2DProj(samplerExternalOES sampler, vec4 coord)"
-"{"
-"   return $$texture_2d_bias(sampler, coord.st /= coord[3], 0.0);"
-"}"
-
-//"vec4 texture2DLod(sampler2D sampler, vec2 coord, float lod)"
-//"{"
-//"   return $$texture_2d_lod(sampler, coord.st, lod);"
-//"}"
-//
-//"vec4 texture2DProjLod(sampler2D sampler, vec3 coord, float lod)"
-//"{"
-//"   return $$texture_2d_lod(sampler, coord.st /= coord[2], lod);"
-//"}"
-//
-//"vec4 texture2DProjLod(sampler2D sampler, vec4 coord, float lod)"
-//"{"
-//"   return $$texture_2d_lod(sampler, coord.st /= coord[3], lod);"
-//"}"
-
-"vec4 textureCube(samplerCube sampler, vec3 coord, float bias)"
-"{"
-"   vec3 abs_coord = abs(coord);"
-"   float maxabs = max(abs_coord[0], max(abs_coord[1], abs_coord[2]));"
-"   vec3 norm_coord = coord / maxabs;"
-"   return $$texture_cube_bias(sampler, norm_coord, bias);"
-"}"
-
-"vec4 textureCube(samplerCube sampler, vec3 coord)"
-"{"
-"   return textureCube(sampler, coord, 0.0);"
-"}"
-
-//"vec4 textureCubeLod(samplerCube sampler, vec3 coord, float lod)"
-//"{"
-//"   return $$texture_cube_lod(sampler, coord.stp, lod);"
-//"}"
-
-"\n"
-;
+/* a vertex shader may choose the mipmap level */
+const char* vertex_sampler_functions = SAMPLER_FUNCTIONS SAMPLER_LOD_FUNCTIONS "\n";

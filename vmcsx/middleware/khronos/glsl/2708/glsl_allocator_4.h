@@ -46,6 +46,7 @@ extern void glsl_backend_verify_vertex_shader(uint32_t seed, Dataflow *dataflow,
 #define BACKEND_UNIFORM_TEX_CUBE_STRIDE 4
 #define BACKEND_UNIFORM_TEX_NOT_USED 5
 #define BACKEND_UNIFORM_TEX_UNIF 0x10
+#define BACKEND_SAMPLER_EXPLICIT_LOD 0x100   /* with the number of the sampler */
 #define BACKEND_UNIFORM_SCALE_X 0x80000008//now handled as a state offset
 #define BACKEND_UNIFORM_SCALE_Y 0x80000010//now handled as a state offset
 #define BACKEND_UNIFORM_SCALE_Z 0x80000014//now handled as a state offset
