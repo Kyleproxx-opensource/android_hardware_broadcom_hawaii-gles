@@ -47,9 +47,9 @@ bool khrn_interlock_write(KHRN_INTERLOCK_T *interlock, KHRN_INTERLOCK_USER_T use
    if (!user || (~interlock->users & (user | KHRN_INTERLOCK_USER_WRITING))) {
       for (;;) {
          KHRN_INTERLOCK_USER_T other_users, other_user;
-         other_users = (KHRN_INTERLOCK_USER_T)(interlock->users & ~user & KHRN_INTERLOCK_USER_WRITING);
-         if (!other_users) { break; }
+         /* also those that only read: they must see what was there before this write */
          other_users = (KHRN_INTERLOCK_USER_T)(interlock->users & ~user & ~KHRN_INTERLOCK_USER_WRITING);
+         if (!other_users) { break; }
          other_user = (KHRN_INTERLOCK_USER_T)(1 << _msb(other_users));
          khrn_interlock_flush(other_user);
          vcos_assert(!(interlock->users & other_user));
