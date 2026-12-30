@@ -2652,7 +2652,6 @@ void eglDirectRenderingPointer_impl(
    whandle = mem_wrap((void *)khrn_hw_unaddr(buffer), buffer_height * buffer_stride, 1, 0, "EGL_IMAGE_WRAP_BRCM");
 #endif
 
-   /* Client should already have waited for rendering to stop on this buffer, so write_immediate shouldn't block */
    MEM_ASSIGN(image->mh_storage, whandle);
    mem_release(whandle);   
 
@@ -2661,8 +2660,11 @@ void eglDirectRenderingPointer_impl(
    image->height = buffer_height;
    image->stride = buffer_stride;
    image->flags |= IMAGE_FLAG_TOP_FIRST;
-   khrn_interlock_write_immediate(&image->interlock);
-   khrn_interlock_invalidate(&image->interlock);   /* a new buffer, do not load it */
+   /*
+      A new buffer, do not load it. This does not wait for the GPU, which can still draw the last
+      frame: that is in another buffer, and the job has its address since it was queued.
+   */
+   khrn_interlock_invalidate(&image->interlock);
 
    /* the window may have another size now */
    resize_aux_image(surface->mh_depth, buffer_width, buffer_height, surface->mh_multi ? 2 : 1);
