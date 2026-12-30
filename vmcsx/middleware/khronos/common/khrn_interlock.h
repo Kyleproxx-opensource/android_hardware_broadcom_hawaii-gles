@@ -42,6 +42,8 @@ extern KHRN_INTERLOCK_USER_T khrn_interlock_get_writer(KHRN_INTERLOCK_T *interlo
 extern bool khrn_interlock_release(KHRN_INTERLOCK_T *interlock, KHRN_INTERLOCK_USER_T user);
 
 extern bool khrn_interlock_write_would_block(KHRN_INTERLOCK_T *interlock);
+extern bool khrn_interlock_write_would_wait(KHRN_INTERLOCK_T *interlock);   /* also for the hardware */
+extern int khrn_interlock_choose(KHRN_INTERLOCK_T *first, size_t stride, int count, int current, bool copy);
 
 extern void khrn_interlock_invalidate(KHRN_INTERLOCK_T *interlock);
 extern void khrn_interlock_validate(KHRN_INTERLOCK_T *interlock);     /* its contents are of use after all */

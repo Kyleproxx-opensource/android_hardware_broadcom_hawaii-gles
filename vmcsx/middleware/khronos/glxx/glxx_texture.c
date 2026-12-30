@@ -1881,11 +1881,8 @@ bool glxx_texture_is_valid_image(KHRN_IMAGE_T *image)
       ;
 }
 
-static bool write_would_block(GLXX_TEXTURE_BLOB_T *item)
-{
-   return khrn_interlock_write_would_block(&item->interlock);
-   //return false;
-}
+/* with more than this it takes less time to wait for the GPU than to use another copy */
+#define MAX_COPY (512 * 1024)
 
 static void texture_write_image_immediate(GLXX_TEXTURE_T *texture, uint32_t buffer, uint32_t level)
 {
@@ -1904,16 +1901,14 @@ static void texture_write_image_immediate(GLXX_TEXTURE_T *texture, uint32_t buff
    */
 
 #ifdef __VIDEOCORE4__
-   if(write_would_block(&texture->blob_pool[texture->current_item]))
    {
-      /*pick a non busy entry from the pool;*/
-      uint32_t i;
-      for(i = 0; i< GLXX_TEXTURE_POOL_SIZE; i++)
-      {
-         if(i!=(uint32_t)texture->current_item && !write_would_block(&texture->blob_pool[i]))
-               break;
-      }
-      if(i<GLXX_TEXTURE_POOL_SIZE)
+      /* what is also drawn to can have a job in the queue that writes to the old copy */
+      MEM_HANDLE_T storage = glxx_texture_get_storage_handle(texture);
+      bool copy = storage != MEM_INVALID_HANDLE && mem_get_size(storage) <= MAX_COPY &&
+         !texture->framebuffer_sharing && !texture->explicit_mipmaps;
+      int i = khrn_interlock_choose(&texture->blob_pool[0].interlock, sizeof(texture->blob_pool[0]),
+         GLXX_TEXTURE_POOL_SIZE, texture->current_item, copy);
+      if(i != texture->current_item)
       {  //found one
          //copy existing data into this new item assuming alloc succeeds
          MEM_HANDLE_T existing_blob = MEM_HANDLE_INVALID;

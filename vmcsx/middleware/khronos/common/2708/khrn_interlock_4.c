@@ -85,6 +85,39 @@ void khrn_interlock_write_immediate(KHRN_INTERLOCK_T *interlock)
    }
 }
 
+bool khrn_interlock_write_would_wait(KHRN_INTERLOCK_T *interlock)
+{
+   return khrn_interlock_write_would_block(interlock) ||
+      (interlock->extra.hw_read_pos && !passed(interlock->extra.hw_read_pos)) ||
+      (interlock->extra.worker_read_pos && !passed(interlock->extra.worker_read_pos)) ||
+      (interlock->extra.write_pos && !passed(interlock->extra.write_pos));
+}
+
+/*
+   Something has a few copies of its contents, each with an interlock, and is about to be changed.
+   Returns which copy to use from now on. If "copy" is false, another copy is only worth it when
+   otherwise the frame would have to be drawn in parts.
+*/
+int khrn_interlock_choose(KHRN_INTERLOCK_T *first, size_t stride, int count, int current, bool copy)
+{
+#define LOCK(I) ((KHRN_INTERLOCK_T *)((char *)first + (I) * stride))
+   int i;
+
+   if (copy) {
+      if (!khrn_interlock_write_would_wait(LOCK(current)))
+         return current;
+      for (i = 0; i < count; i++)
+         if (!khrn_interlock_write_would_wait(LOCK(i)))
+            return i;
+   }
+   if (khrn_interlock_write_would_block(LOCK(current)))
+      for (i = 0; i < count; i++)
+         if (!khrn_interlock_write_would_block(LOCK(i)))
+            return i;
+   return current;
+#undef LOCK
+}
+
 void khrn_interlock_flush(KHRN_INTERLOCK_USER_T user)
 {
    vcos_assert(_count(user) == 1);

@@ -18,9 +18,13 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
 
 #include "middleware/khronos/glxx/glxx_buffer_cr.c"
 
-static bool write_would_block(GLXX_BUFFER_INNER_T *item)
+/* with more than this it takes less time to wait for the GPU than to use another copy */
+#define MAX_COPY (512 * 1024)
+
+static int choose_item(GLXX_BUFFER_T *buffer, uint32_t size)
 {
-   return khrn_interlock_write_would_block(&item->interlock);
+   return khrn_interlock_choose(&buffer->pool[0].interlock, sizeof(buffer->pool[0]),
+      GLXX_BUFFER_POOL_SIZE, buffer->current_item, size <= MAX_COPY);
 }
 
 /*
@@ -195,16 +199,9 @@ bool glxx_buffer_data(GLXX_BUFFER_T *buffer, int32_t size, const void *data, GLe
 {
    vcos_assert(size >= 0);
 
-   if(write_would_block(&buffer->pool[buffer->current_item]))
    {
-      //pick a non busy entry from the pool;
-      uint32_t i;
-      for(i = 0; i< GLXX_BUFFER_POOL_SIZE; i++)
-      {
-         if(i!=(uint32_t)buffer->current_item && !write_would_block(&buffer->pool[i]))
-            break;
-      }
-      if(i<GLXX_BUFFER_POOL_SIZE)
+      int i = choose_item(buffer, size);
+      if(i != buffer->current_item)
       {  //found one
 #ifdef __VIDEOCORE4__
          //unretain current one, so when fixer also unretains, retain count will fall to 0
@@ -283,16 +280,9 @@ void glxx_buffer_subdata(GLXX_BUFFER_T *buffer, int32_t offset, int32_t size, co
    //we pick one of the other pool items, copy the entirety of the current item
    //into that item, and then the new subdata
 
-   if(write_would_block(&buffer->pool[buffer->current_item]))
    {
-      //pick a non busy entry from the pool;
-      uint32_t i;
-      for(i = 0; i< GLXX_BUFFER_POOL_SIZE; i++)
-      {
-         if(i!=(uint32_t)buffer->current_item && !write_would_block(&buffer->pool[i]))
-               break;
-      }
-      if(i<GLXX_BUFFER_POOL_SIZE)
+      int i = choose_item(buffer, glxx_buffer_get_size(buffer));
+      if(i != buffer->current_item)
       {  //found one
          //copy existing data into this new item assuming alloc succeeds
          uint32_t existing_size = mem_get_size(buffer->pool[buffer->current_item].mh_storage);
