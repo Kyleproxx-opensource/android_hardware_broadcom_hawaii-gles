@@ -5,6 +5,8 @@
 # The OpenGL ES driver for the VideoCore IV GPU: Broadcom's published source (vmcsx, BSD licence)
 # and what connects it to Android and to libuip (android).
 #
+ifeq ($(TARGET_BOARD_PLATFORM),hawaii)
+
 LOCAL_PATH := $(call my-dir)
 
 include $(CLEAR_VARS)
@@ -145,7 +147,8 @@ LOCAL_C_INCLUDES := \
     $(LOCAL_PATH)/vmcsx/interface/vcos \
     $(LOCAL_PATH)/vmcsx/interface/vcos/pthreads \
     $(LOCAL_PATH)/vmcsx/interface/khronos/include \
-    $(LOCAL_PATH)/vmcsx/middleware/khronos/common
+    $(LOCAL_PATH)/vmcsx/middleware/khronos/common \
+    hardware/broadcom/hawaii/gralloc
 
 LOCAL_CFLAGS := \
     -DLOG_TAG=\"libhgl\" \
@@ -166,3 +169,5 @@ LOCAL_SHARED_LIBRARIES := libcutils liblog libhardware libutils libsync libuip
 include $(BUILD_SHARED_LIBRARY)
 
 include $(call all-makefiles-under,$(LOCAL_PATH))
+
+endif

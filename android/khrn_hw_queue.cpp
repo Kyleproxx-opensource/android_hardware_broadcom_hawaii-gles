@@ -17,7 +17,7 @@
 #include <utils/Mutex.h>
 #include <utils/Timers.h>
 
-#include "../../gralloc/uip.h"
+#include "uip.h"
 #include "interface/khronos/common/khrn_int_common.h"
 #include "middleware/khronos/common/2708/khrn_prod_4.h"
 #include "middleware/khronos/common/khrn_hw.h"

@@ -21,7 +21,7 @@
 #include <sync/sync.h>
 #include <system/window.h>
 
-#include "../../gralloc/gralloc_priv.h"
+#include "gralloc_priv.h"
 extern "C" {
 #include "interface/khronos/common/khrn_client.h"
 #include "interface/khronos/common/khrn_int_image.h"
