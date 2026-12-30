@@ -81,6 +81,7 @@ struct Context {
 struct Image {
     EGLImageKHR inner;
     ANativeWindowBuffer *buffer;    /* NULL if it is not a buffer of Android's */
+    Image *next;                    /* of those with a buffer */
 };
 
 struct Current {
@@ -91,6 +92,8 @@ struct Current {
 static pthread_key_t gKey;
 static pthread_once_t gOnce = PTHREAD_ONCE_INIT;
 static const private_module_t *gGralloc;
+static pthread_mutex_t gImagesLock = PTHREAD_MUTEX_INITIALIZER;
+static Image *gImages;
 
 static void setUp()
 {
@@ -421,7 +424,7 @@ EGLBoolean eglSwapBuffers(EGLDisplay, EGLSurface surface)
 
     glFlush();
     /* those who read the buffer will wait for the job that glFlush() queued */
-    gGralloc->bufferWritten((private_handle_t *)s->buffer->handle, gles_mm_context());
+    gGralloc->rgbWritten((private_handle_t *)s->buffer->handle, gles_mm_context());
     remember(s);
     int err = s->window->queueBuffer(s->window, s->buffer, -1);
     s->buffer->common.decRef(&s->buffer->common);
@@ -490,9 +493,29 @@ EGLImageKHR eglCreateImageKHR(EGLDisplay dpy, EGLContext context, EGLenum target
     Image *image = new Image;
     image->inner = made;
     image->buffer = buffer;
-    if (buffer)
+    if (buffer) {
         buffer->common.incRef(&buffer->common);
+        pthread_mutex_lock(&gImagesLock);
+        image->next = gImages;
+        gImages = image;
+        pthread_mutex_unlock(&gImagesLock);
+    }
     return (EGLImageKHR)image;
+}
+
+/* A job that draws to this memory is in the queue. If it is an image with a buffer of Android's,
+ * those who read the buffer have to wait for the job, and the CPU has an image of its own. */
+extern "C" void gles_image_drawn(const void *pixels)
+{
+    pthread_mutex_lock(&gImagesLock);
+    for (Image *i = gImages; i; i = i->next) {
+        private_handle_t *h = (private_handle_t *)i->buffer->handle;
+        if (h->rgb_virt == pixels) {
+            gGralloc->rgbWritten(h, gles_mm_context());
+            break;
+        }
+    }
+    pthread_mutex_unlock(&gImagesLock);
 }
 
 EGLBoolean eglDestroyImageKHR(EGLDisplay dpy, EGLImageKHR handle)
@@ -500,6 +523,17 @@ EGLBoolean eglDestroyImageKHR(EGLDisplay dpy, EGLImageKHR handle)
     Image *image = (Image *)handle;
     if (!image)
         return fail(EGL_BAD_PARAMETER);
+    if (image->buffer) {
+        /* what was drawn must reach the CPU's image as long as we know the buffer */
+        if ((image->buffer->usage & GRALLOC_USAGE_SW_READ_MASK) && current()->context)
+            glFlush();
+        pthread_mutex_lock(&gImagesLock);
+        Image **i = &gImages;
+        while (*i != image)
+            i = &(*i)->next;
+        *i = image->next;
+        pthread_mutex_unlock(&gImagesLock);
+    }
     EGLBoolean ok = eglDestroyImageKHR_Int(dpy, image->inner);
     if (image->buffer)
         image->buffer->common.decRef(&image->buffer->common);

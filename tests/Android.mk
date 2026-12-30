@@ -103,3 +103,11 @@ LOCAL_SRC_FILES := gl1test.cpp
 LOCAL_CFLAGS := -w -DGL_GLEXT_PROTOTYPES
 LOCAL_SHARED_LIBRARIES := libEGL libGLESv1_CM
 include $(BUILD_EXECUTABLE)
+
+include $(CLEAR_VARS)
+LOCAL_MODULE := gles_readertest
+LOCAL_MODULE_TAGS := tests
+LOCAL_SRC_FILES := readertest.cpp
+LOCAL_CFLAGS := -w
+LOCAL_SHARED_LIBRARIES := libEGL libGLESv2 libgui libui libutils libbinder
+include $(BUILD_EXECUTABLE)

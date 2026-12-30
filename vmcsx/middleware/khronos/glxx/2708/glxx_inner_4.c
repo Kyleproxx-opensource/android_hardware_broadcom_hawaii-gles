@@ -27,6 +27,8 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
 #include "middleware/khronos/common/2708/khrn_interlock_priv_4.h"
 #include "middleware/khronos/common/2708/khrn_render_state_4.h"
 #include "middleware/khronos/common/2708/khrn_fmem_4.h"
+
+extern void gles_image_drawn(const void *pixels);   /* egl_android.cpp */
 /*************************************************************/
 // Logging/Profiling output for simulator
 #ifdef SIMPENROSE_WRITE_LOG
@@ -1082,6 +1084,11 @@ bool glxx_hw_render_state_flush(GLXX_HW_RENDER_STATE_T *rs)
       KHRN_HW_TYPE_GL,
       NULL, 0);
    khrn_hw_ready(true, callback_data);
+
+   color = (KHRN_IMAGE_T *)mem_lock(rs->installed_fb.mh_color_image);
+   gles_image_drawn((uint8_t *)mem_lock(color->mh_storage) + color->offset);
+   mem_unlock(color->mh_storage);
+   mem_unlock(rs->installed_fb.mh_color_image);
 
 #ifdef ABORT_AFTER_FIRST_FRAME
    /* HACK HACK HACK */
