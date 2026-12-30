@@ -384,6 +384,142 @@ static void robustness(EGLDisplay d, EGLConfig c, EGLSurface s, bool hang)
     eglMakeCurrent(d, s, s, old);
 }
 
+/* changes a buffer 40 times in one frame, which is more often than the driver has copies */
+static void busyBuffer(const char *how, void (*change)(const GLfloat *strip, GLsizei size))
+{
+    GLuint b;
+    char missing[41] = "";
+    program("attribute vec4 p;void main(){gl_Position=p;}",
+            "void main(){gl_FragColor=vec4(0.,1.,0.,1.);}");
+    glViewport(0, 0, 64, 64);
+    glClearColor(1, 0, 0, 1);
+    glGenBuffers(1, &b);
+    glBindBuffer(GL_ARRAY_BUFFER, b);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(kQuad), kQuad, GL_DYNAMIC_DRAW);
+    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 0, 0);
+    glEnableVertexAttribArray(0);
+    glClear(GL_COLOR_BUFFER_BIT);
+    for (int i = 0; i < 40; i++) {
+        const float x = i / 32.f - 1;
+        const GLfloat strip[] = { x, -1, x + 1 / 32.f, -1, x, 1, x + 1 / 32.f, 1 };
+        change(strip, sizeof(strip));
+        glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    }
+    GLubyte px[64][4];
+    glReadPixels(0, 32, 64, 1, GL_RGBA, GL_UNSIGNED_BYTE, px);
+    bool ok = !glGetError();
+    for (int i = 0; i < 64; i++) {
+        const bool green = px[i][1] == 255 && !px[i][0];
+        ok &= green == (i < 40);
+        if (i < 40)
+            missing[i] = green ? '.' : 'X';
+    }
+    char what[80];
+    snprintf(what, sizeof(what), "40 changes, %s", how);
+    check(what, ok);
+    if (!ok)
+        printf("  %s\n", missing);
+    glDeleteBuffers(1, &b);
+}
+
+/* the same with a texture: each strip is drawn with the colour the texture had at that time */
+static void busyTexture(const char *how, bool sub)
+{
+    GLuint t;
+    program("attribute vec4 p;void main(){gl_Position=p;}",
+            "precision mediump float;uniform sampler2D t;"
+            "void main(){gl_FragColor=texture2D(t,vec2(.5));}");
+    glGenTextures(1, &t);
+    glBindTexture(GL_TEXTURE_2D, t);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glClearColor(1, 0, 0, 1);
+    glClear(GL_COLOR_BUFFER_BIT);
+    glEnable(GL_SCISSOR_TEST);
+    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 0, kQuad);
+    glEnableVertexAttribArray(0);
+    for (int i = 0; i < 40; i++) {
+        GLubyte c[16][4];
+        for (auto &p : c) {
+            p[0] = 0;
+            p[1] = i * 6;
+            p[2] = p[3] = 255;
+        }
+        if (sub && i)
+            glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 4, 4, GL_RGBA, GL_UNSIGNED_BYTE, c);
+        else
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 4, 4, 0, GL_RGBA, GL_UNSIGNED_BYTE, c);
+        glScissor(i, 0, 1, 64);
+        glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    }
+    glDisable(GL_SCISSOR_TEST);
+    GLubyte px[64][4];
+    glReadPixels(0, 32, 64, 1, GL_RGBA, GL_UNSIGNED_BYTE, px);
+    bool ok = !glGetError();
+    char missing[41] = "";
+    for (int i = 0; i < 40; i++) {
+        const bool good = px[i][1] == i * 6 && px[i][2] == 255;
+        ok &= good;
+        missing[i] = good ? '.' : 'X';
+    }
+    char what[80];
+    snprintf(what, sizeof(what), "40 changes, %s", how);
+    check(what, ok);
+    if (!ok)
+        printf("  %s\n", missing);
+    glDeleteTextures(1, &t);
+}
+
+/* GL_OES_mapbuffer: what is written shows, the rest stays, also while the GPU uses the buffer */
+static void mapBuffer()
+{
+    auto map = (PFNGLMAPBUFFEROESPROC)eglGetProcAddress("glMapBufferOES");
+    auto unmap = (PFNGLUNMAPBUFFEROESPROC)eglGetProcAddress("glUnmapBufferOES");
+    auto pointer = (PFNGLGETBUFFERPOINTERVOESPROC)eglGetProcAddress("glGetBufferPointervOES");
+    if (!strstr((const char *)glGetString(GL_EXTENSIONS), "GL_OES_mapbuffer")) {
+        printf("no GL_OES_mapbuffer\n");
+        return;
+    }
+    GLuint b;
+    GLint v = -1;
+    void *q = &b;
+    program("attribute vec4 p;void main(){gl_Position=p;}",
+            "void main(){gl_FragColor=vec4(0.,1.,0.,1.);}");
+    glViewport(0, 0, 64, 64);
+    glClearColor(1, 0, 0, 1);
+    glGenBuffers(1, &b);
+    while (glGetError()) { }
+    check("map without a buffer", !map(GL_ARRAY_BUFFER, GL_WRITE_ONLY_OES) &&
+          glGetError() == GL_INVALID_OPERATION);
+    glBindBuffer(GL_ARRAY_BUFFER, b);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(kQuad), kQuad, GL_DYNAMIC_DRAW);
+    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 0, 0);
+    glEnableVertexAttribArray(0);
+    check("map to read", !map(GL_ARRAY_BUFFER, GL_ARRAY_BUFFER) && glGetError() == GL_INVALID_ENUM);
+    check("unmap before map", !unmap(GL_ARRAY_BUFFER) && glGetError() == GL_INVALID_OPERATION);
+    GLfloat *m = (GLfloat *)map(GL_ARRAY_BUFFER, GL_WRITE_ONLY_OES);
+    pointer(GL_ARRAY_BUFFER, GL_BUFFER_MAP_POINTER_OES, &q);
+    glGetBufferParameteriv(GL_ARRAY_BUFFER, GL_BUFFER_MAPPED_OES, &v);
+    check("map", m && q == m && v == 1 && !glGetError());
+    check("map twice", !map(GL_ARRAY_BUFFER, GL_WRITE_ONLY_OES) &&
+          glGetError() == GL_INVALID_OPERATION);
+    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    check("draw while mapped", glGetError() == GL_INVALID_OPERATION);
+    glBufferSubData(GL_ARRAY_BUFFER, 0, 4, kQuad);
+    check("change while mapped", glGetError() == GL_INVALID_OPERATION);
+    check("unmap", unmap(GL_ARRAY_BUFFER) && !glGetError());
+    glClear(GL_COLOR_BUFFER_BIT);
+    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    expect("nothing written, nothing changed", 32, 32, 0, 255, 0);
+
+    map(GL_ARRAY_BUFFER, GL_WRITE_ONLY_OES);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(kQuad), kQuad, GL_DYNAMIC_DRAW);
+    glGetBufferParameteriv(GL_ARRAY_BUFFER, GL_BUFFER_MAPPED_OES, &v);
+    check("new contents unmap", v == 0 && !glGetError());
+    map(GL_ARRAY_BUFFER, GL_WRITE_ONLY_OES);
+    glDeleteBuffers(1, &b);
+    check("delete while mapped", !glGetError());
+}
+
 int main(int argc, char **argv)
 {
     EGLDisplay d = eglGetDisplay(EGL_DEFAULT_DISPLAY);
@@ -425,6 +561,22 @@ int main(int argc, char **argv)
     stencil("depth24 + stencil8", GL_DEPTH_COMPONENT24_OES, GL_STENCIL_INDEX8);
     stencil("depth16 + stencil8", GL_DEPTH_COMPONENT16, GL_STENCIL_INDEX8);
     vertexTexture();
+    busyBuffer("glBufferSubData", [](const GLfloat *strip, GLsizei size) {
+        glBufferSubData(GL_ARRAY_BUFFER, 0, size, strip);
+    });
+    busyBuffer("glBufferData", [](const GLfloat *strip, GLsizei size) {
+        glBufferData(GL_ARRAY_BUFFER, size, strip, GL_DYNAMIC_DRAW);
+    });
+    if (strstr((const char *)glGetString(GL_EXTENSIONS), "GL_OES_mapbuffer"))
+        busyBuffer("glMapBufferOES", [](const GLfloat *strip, GLsizei size) {
+            auto map = (PFNGLMAPBUFFEROESPROC)eglGetProcAddress("glMapBufferOES");
+            auto unmap = (PFNGLUNMAPBUFFEROESPROC)eglGetProcAddress("glUnmapBufferOES");
+            memcpy(map(GL_ARRAY_BUFFER, GL_WRITE_ONLY_OES), strip, size);
+            unmap(GL_ARRAY_BUFFER);
+        });
+    busyTexture("glTexImage2D", false);
+    busyTexture("glTexSubImage2D", true);
+    mapBuffer();
     robustness(d, c, s, argc > 1 && !strcmp(argv[1], "hang"));
     printf("%d wrong\n", sFailed);
     return sFailed != 0;
