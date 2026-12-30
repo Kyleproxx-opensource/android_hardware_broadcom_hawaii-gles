@@ -4,7 +4,7 @@ LOCAL_MODULE := gles_open_egltest
 LOCAL_MODULE_TAGS := tests
 LOCAL_SRC_FILES := egltest.cpp
 LOCAL_CFLAGS := -DEGL_EGLEXT_PROTOTYPES -DGL_GLEXT_PROTOTYPES -w
-LOCAL_SHARED_LIBRARIES := libGLES_hawaii_open
+LOCAL_SHARED_LIBRARIES := libGLES_hawaii
 include $(BUILD_EXECUTABLE)
 
 include $(CLEAR_VARS)
@@ -12,7 +12,7 @@ LOCAL_MODULE := gles_open_drawtest
 LOCAL_MODULE_TAGS := tests
 LOCAL_SRC_FILES := drawtest.cpp
 LOCAL_CFLAGS := -w
-LOCAL_SHARED_LIBRARIES := libGLES_hawaii_open
+LOCAL_SHARED_LIBRARIES := libGLES_hawaii
 include $(BUILD_EXECUTABLE)
 
 # the same with the driver of the system
@@ -29,7 +29,7 @@ LOCAL_MODULE := gles_open_windowtest
 LOCAL_MODULE_TAGS := tests
 LOCAL_SRC_FILES := windowtest.cpp
 LOCAL_CFLAGS := -w
-LOCAL_SHARED_LIBRARIES := libGLES_hawaii_open libgui libui libutils libbinder
+LOCAL_SHARED_LIBRARIES := libGLES_hawaii libgui libui libutils libbinder
 include $(BUILD_EXECUTABLE)
 
 include $(CLEAR_VARS)
@@ -45,7 +45,7 @@ LOCAL_MODULE := gles_open_configtest
 LOCAL_MODULE_TAGS := tests
 LOCAL_SRC_FILES := configtest.cpp
 LOCAL_CFLAGS := -w
-LOCAL_SHARED_LIBRARIES := libGLES_hawaii_open
+LOCAL_SHARED_LIBRARIES := libGLES_hawaii
 include $(BUILD_EXECUTABLE)
 
 include $(CLEAR_VARS)
@@ -61,7 +61,7 @@ LOCAL_MODULE := gles_open_buffertest
 LOCAL_MODULE_TAGS := tests
 LOCAL_SRC_FILES := buffertest.cpp
 LOCAL_CFLAGS := -w
-LOCAL_SHARED_LIBRARIES := libGLES_hawaii_open libui libutils
+LOCAL_SHARED_LIBRARIES := libGLES_hawaii libui libutils
 include $(BUILD_EXECUTABLE)
 
 include $(CLEAR_VARS)
@@ -77,7 +77,7 @@ LOCAL_MODULE := gles_open_bindtest
 LOCAL_MODULE_TAGS := tests
 LOCAL_SRC_FILES := bindtest.cpp
 LOCAL_CFLAGS := -w
-LOCAL_SHARED_LIBRARIES := libGLES_hawaii_open
+LOCAL_SHARED_LIBRARIES := libGLES_hawaii
 include $(BUILD_EXECUTABLE)
 
 include $(CLEAR_VARS)
@@ -93,7 +93,7 @@ LOCAL_MODULE := gles_open_gl1test
 LOCAL_MODULE_TAGS := tests
 LOCAL_SRC_FILES := gl1test.cpp
 LOCAL_CFLAGS := -w -DGL_GLEXT_PROTOTYPES
-LOCAL_SHARED_LIBRARIES := libGLES_hawaii_open
+LOCAL_SHARED_LIBRARIES := libGLES_hawaii
 include $(BUILD_EXECUTABLE)
 
 include $(CLEAR_VARS)
