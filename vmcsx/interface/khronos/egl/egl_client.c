@@ -143,6 +143,8 @@ extern FILE *xxx_vclog;
 
 #ifdef ANDROID
 #include "interface/khronos/egl/egl_android.c"
+
+EGLAPI void EGLAPIENTRY eglDestroyByPidBRCM(EGLDisplay dpy, uint32_t pid_0, uint32_t pid_1);
 #endif
 
 static void egl_current_release_surfaces(CLIENT_PROCESS_STATE_T *process, EGL_CURRENT_T *current);

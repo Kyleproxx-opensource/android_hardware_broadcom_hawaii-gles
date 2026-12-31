@@ -217,7 +217,7 @@ void EGLAPIENTRY egl_server_startup_hack()
 
    state = EGL_GET_SERVER_STATE();
 
-   memset(state, MEM_HANDLE_INVALID, sizeof(EGL_SERVER_STATE_T));        // do not remove, sets all handles to invalid
+   memset(state, 0, sizeof(EGL_SERVER_STATE_T));        // do not remove, sets all handles to invalid
 
    state->glversion = 0;
    state->next_context = 1;

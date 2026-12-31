@@ -991,10 +991,8 @@ void draw_dither(GLXX_HW_RENDER_STATE_T* rs)
 	
 	add_byte(&instr, KHRN_HW_INSTR_NOP); 	   //(1) TODO: is this necessary?
 
-	 return true;
-	
 	fail:
-	   return false;
+	   return;
 }
 
 bool glxx_hw_render_state_flush(GLXX_HW_RENDER_STATE_T *rs)

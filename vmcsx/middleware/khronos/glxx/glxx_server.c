@@ -87,7 +87,7 @@ static MEM_HANDLE_T buffer_handle(MEM_HANDLE_T handle)
       return MEM_INVALID_HANDLE;
 }
 
-static MEM_HANDLE_T buffer_interlock_offset(MEM_HANDLE_T handle)
+static uint32_t buffer_interlock_offset(MEM_HANDLE_T handle)
 {
    if (handle != MEM_INVALID_HANDLE) {
       GLXX_BUFFER_T *buffer = (GLXX_BUFFER_T *)mem_lock(handle);

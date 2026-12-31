@@ -425,7 +425,7 @@ static void do_fix_lock(KHRN_FMEM_T *fmem)
       mem_lock_multiple(pointers, f->handles, count);
       for (i = 0; i < count; i++)
       {
-         put_word(f->locations[i], (khrn_hw_alias_direct(pointers[i])));    //PTR
+         put_word(f->locations[i], (uint32_t)(khrn_hw_alias_direct(pointers[i])));    //PTR
       }
    }
 }

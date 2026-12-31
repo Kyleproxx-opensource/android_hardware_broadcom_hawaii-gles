@@ -83,7 +83,7 @@ int khrn_cache_lookup(KHRN_CACHE_T *cache, const void *data, int len, int sig, b
 
 		if (handle && handle_len >= len && !memcmp(handle_mem, data, len)) {
 			mem_unlock(handle);
-			return handle;
+			return (int)handle;
 			}
 		else if(handle && handle_len < len && !memcmp(handle_mem, data, handle_len)) {
 			mem_unlock(handle);
@@ -117,6 +117,6 @@ int khrn_cache_lookup(KHRN_CACHE_T *cache, const void *data, int len, int sig, b
 				}
 			}
 		}
-	return handle;
+	return (int)handle;
 }
 

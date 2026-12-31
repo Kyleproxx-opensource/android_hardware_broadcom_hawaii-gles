@@ -393,7 +393,7 @@ int client_library_get_connection(void)
    return 0;
 }
 #ifdef BRCM_V3D_OPT
-static uint64_t thread_id = NULL;
+static uint64_t thread_id = 0;
 #else
 static VCOS_THREAD_T *thread_id = NULL;
 #endif

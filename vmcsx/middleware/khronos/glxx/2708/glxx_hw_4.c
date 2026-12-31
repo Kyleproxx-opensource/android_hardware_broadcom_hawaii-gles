@@ -1410,12 +1410,12 @@ bool glxx_hw_draw_triangles(
             memcpy(new_shader_record,shader_record,sizeof(GLXX_HW_SHADER_RECORD_T));
             shader_record = new_shader_record;
             /* get_shaders() put copies of the handles we need in shader_record->fshader etc. */
-            glxx_big_mem_insert(&shader_record->fshader,shader_record->fshader,0);
-            glxx_big_mem_insert(&shader_record->vshader,shader_record->vshader,0);
+            glxx_big_mem_insert(&shader_record->fshader,(MEM_HANDLE_T)shader_record->fshader,0);
+            glxx_big_mem_insert(&shader_record->vshader,(MEM_HANDLE_T)shader_record->vshader,0);
 #ifdef XXX_OFFLINE
          if (shader_record->cshader!=MEM_INVALID_HANDLE)
 #endif
-            glxx_big_mem_insert(&shader_record->cshader,shader_record->cshader,0);
+            glxx_big_mem_insert(&shader_record->cshader,(MEM_HANDLE_T)shader_record->cshader,0);
 
 
             offset += step + indices_offset;

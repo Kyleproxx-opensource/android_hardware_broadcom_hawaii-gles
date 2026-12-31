@@ -1279,7 +1279,7 @@ static void draw_arrays_or_elements(GLXX_CLIENT_STATE_T *state, GLenum mode, GLs
       {
          saved_blah[i] = state->attrib[i].pointer;
          state->attrib[i].handle = attrib_merge[i].handle;
-         state->attrib[i].pointer = attrib_merge[i].key;
+         state->attrib[i].pointer = (const GLvoid *)attrib_merge[i].key;
       }
    }
 

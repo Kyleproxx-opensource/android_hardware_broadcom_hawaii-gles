@@ -253,9 +253,9 @@ bool gl11_hw_get_shaders(
 
    /* SW-5891 hardware can only do 65536 vertices at a time */
    /* store copy of handles in here, so can properly copy shader record */
-   shader_out->fshader = cache[hash].data.mh_fcode;
-   shader_out->vshader = cache[hash].data.mh_vcode;
-   shader_out->cshader = cache[hash].data.mh_ccode;
+   shader_out->fshader = (uint32_t)cache[hash].data.mh_fcode;
+   shader_out->vshader = (uint32_t)cache[hash].data.mh_vcode;
+   shader_out->cshader = (uint32_t)cache[hash].data.mh_ccode;
 
    if (!glxx_big_mem_insert(&shader_out->fshader, cache[hash].data.mh_fcode, 0)) return false;
    if (!glxx_big_mem_insert(&shader_out->vshader, cache[hash].data.mh_vcode, 0)) return false;
