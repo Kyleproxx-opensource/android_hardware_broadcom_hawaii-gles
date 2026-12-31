@@ -161,8 +161,6 @@ LOCAL_CFLAGS := \
     -O3 -w -Wno-error=pointer-to-int-cast -Wno-error=int-to-pointer-cast
 LOCAL_CONLYFLAGS := -std=gnu89
 
-# Broadcom's code was written for GCC
-LOCAL_CLANG := false
 LOCAL_ARM_MODE := arm
 
 LOCAL_SHARED_LIBRARIES := libcutils liblog libhardware libutils libsync libuip
