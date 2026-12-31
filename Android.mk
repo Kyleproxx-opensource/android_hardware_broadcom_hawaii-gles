@@ -12,6 +12,7 @@ LOCAL_PATH := $(call my-dir)
 include $(CLEAR_VARS)
 
 LOCAL_MODULE := libGLES_hawaii
+LOCAL_PROPRIETARY_MODULE := true
 LOCAL_MODULE_RELATIVE_PATH := egl
 LOCAL_MODULE_TAGS := optional
 
