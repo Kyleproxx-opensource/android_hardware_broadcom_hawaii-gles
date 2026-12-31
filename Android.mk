@@ -163,7 +163,7 @@ LOCAL_CONLYFLAGS := -std=gnu89
 
 LOCAL_ARM_MODE := arm
 
-LOCAL_SHARED_LIBRARIES := libcutils liblog libhardware libutils libsync libuip
+LOCAL_SHARED_LIBRARIES := libcutils liblog libhardware libnativewindow libutils libsync libuip
 
 include $(BUILD_SHARED_LIBRARY)
 
