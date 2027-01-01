@@ -106,6 +106,10 @@ typedef unsigned long long uint64_t;
 #endif
 
 #ifndef __cplusplus
+   /* the C library may bring stdbool.h along */
+   #undef bool
+   #undef false
+   #undef true
    typedef uint8_t bool;
    #define false 0
    #define true 1

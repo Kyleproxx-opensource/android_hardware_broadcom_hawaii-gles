@@ -158,7 +158,7 @@ LOCAL_CFLAGS := \
     -DNO_OPENVG -DRPC_DIRECT -DRPC_DIRECT_MULTI -DDIRECT_RENDERING -DUNIFORM_LOCATION_IS_16_BIT \
     -DHAVE_PRCTL \
     -include $(LOCAL_PATH)/compat/compat.h \
-    -O3 -w -Wno-error=pointer-to-int-cast -Wno-error=int-to-pointer-cast
+    -O3 -Wno-everything
 LOCAL_CONLYFLAGS := -std=gnu89
 
 LOCAL_ARM_MODE := arm
