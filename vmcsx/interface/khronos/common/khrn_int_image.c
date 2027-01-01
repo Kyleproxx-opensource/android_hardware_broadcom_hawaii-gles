@@ -134,7 +134,7 @@ uint32_t khrn_image_get_z_size(KHRN_IMAGE_FORMAT_T format)
 {
    if (khrn_image_is_depth(format) && (format & IMAGE_FORMAT_Z)) {
 #ifdef __VIDEOCORE4__
-      if (format == DEPTH_32_TLBD || DEPTH_COL_64_TLBD)
+      if (format == DEPTH_32_TLBD || format == DEPTH_COL_64_TLBD)
          return 24;
 #endif
       switch (format & IMAGE_FORMAT_PIXEL_SIZE_MASK) {
@@ -156,7 +156,7 @@ uint32_t khrn_image_get_stencil_size(KHRN_IMAGE_FORMAT_T format)
 {
    if (khrn_image_is_depth(format) && (format & IMAGE_FORMAT_STENCIL)) {
 #ifdef __VIDEOCORE4__
-      if (format == DEPTH_32_TLBD || DEPTH_COL_64_TLBD)
+      if (format == DEPTH_32_TLBD || format == DEPTH_COL_64_TLBD)
          return 8;
 #endif
       vcos_assert((format & IMAGE_FORMAT_PIXEL_SIZE_MASK) == IMAGE_FORMAT_32);
